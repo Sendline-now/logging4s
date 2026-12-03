@@ -43,6 +43,7 @@ flowchart LR
 * [Benchmarks](#benchmarks)
 * [Migration](#migration)
 * [Design notes](#design-notes)
+* [Changelog](CHANGELOG.md)
 * [Contributing](#contributing)
 
 ## Quick start
@@ -589,7 +590,7 @@ against the JDK 17 API rather than whichever JDK built it. `logging4s-kyo` is th
 
 Within a major version, binary compatibility is checked by
 [MiMa](https://github.com/lightbend/mima) on every build, and `versionScheme := "semver-spec"` describes what the
-artifacts promise.
+artifacts promise. What changed in each release: **[CHANGELOG.md](CHANGELOG.md)**.
 
 `7.0.0` moves logging4s to the `now.sendline` organization and changes nothing else: the code is `6.1.0`'s, the package
 is still `logging4s`, and MiMa checks every module against `org.logging4s` `6.0.0` and `6.1.0`. Swapping the
