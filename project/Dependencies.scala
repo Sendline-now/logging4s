@@ -21,10 +21,10 @@ object Dependencies {
 
     val kyo = "1.0.0-RC7"
 
-    val rapid = "2.9.13"
+    val rapid = "2.10.0"
 
     val circe     = "0.14.17"
-    val jsoniter  = "2.43.0"
+    val jsoniter  = "2.45.0"
     val playJson  = "3.0.6"
     val sprayJson = "1.3.6"
     val json4s    = "4.0.7"
@@ -33,7 +33,7 @@ object Dependencies {
     val upickle   = "4.4.3"
     val weepickle = "1.9.1"
     val zioJson   = "1.1.3"
-    val fabric    = "1.30.6"
+    val fabric    = "1.30.7"
 
     val scalatest     = "3.2.20"
     val scalatestPlus = "3.2.20.0"
