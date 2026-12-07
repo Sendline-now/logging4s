@@ -16,6 +16,8 @@ event as structured data; the message string carries a human-readable rendering 
 [![Scala 3.9](https://img.shields.io/badge/Scala-3.9-blue)](https://www.scala-lang.org/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 
+If logging4s saves you time, a ⭐ on GitHub helps other Scala developers find it.
+
 The library is a backend-agnostic `core` plus thin integration modules. The logging backend (logback / log4j2 / slf4j /
 console), the effect type (`cats-effect` / ZIO / Kyo / rapid), and the JSON codec (circe / jsoniter / …) are
 independent modules, each wired in through a `given` import. `core` has no dependency on any of them.
@@ -44,6 +46,8 @@ flowchart LR
 * [Migration](#migration)
 * [Design notes](#design-notes)
 * [Changelog](CHANGELOG.md)
+* [How it compares](#how-it-compares)
+* [Adopters](#adopters)
 * [Contributing](#contributing)
 
 ## Quick start
@@ -1134,6 +1138,24 @@ values (`ValueKey(...)`, `JsonString.quoted(...)`, `PlainString(...)`). Also `re
   * With ZIO, the write is suspended by `ZIO.attempt` or `ZIO.succeed` inside logging4s's `Delay` instance, so the
     `Trace` ZIO records for it — what a fiber dump or an execution trace shows — points at that instance rather than
     at your call site. The `source` field is unaffected: it is captured where you call the logger.
+
+## How it compares
+
+- **[log4cats](https://github.com/typelevel/log4cats)** is the Typelevel default: a `cats-effect` logging
+  interface over SLF4J that logs a message with an optional map of context. `logging4s` logs values: a `Loggable[A]`
+  says once how a type renders, and every call gets structured JSON fields and a readable message from it. It also runs
+  on `ZIO`, `Kyo` and `rapid`.
+- **[zio-logging](https://github.com/zio/zio-logging)** is native to `ZIO`. `logging4s`'s `ZIO` module gives the
+  same `Loggable` model there as in services on other runtimes.
+- **[scribe](https://github.com/outr/scribe)** is built for speed and runs on Scala.js and Scala Native too. `logging4s`
+  is JVM only.
+- **[scala-logging](https://github.com/scala-garden/scala-logging)** is a macro wrapper over SLF4J with no effect type.
+
+## Adopters
+
+- [Sendline](https://sendline.now)
+
+Using logging4s in production? Open a pull request adding your company to this list.
 
 ## Contributing
 
