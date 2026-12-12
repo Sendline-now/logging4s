@@ -63,7 +63,8 @@ class LevelGateBench:
   @Benchmark
   def disabledInterpolated(bh: Blackhole): Unit =
     given Logging[Try] = atInfo
-    bh.consume(debug"event ${domain.sample}")
+    val event          = domain.sample
+    bh.consume(debug"event $event")
 
   @Benchmark
   def disabledDirectLazy(bh: Blackhole): Unit =
@@ -76,7 +77,8 @@ class LevelGateBench:
   @Benchmark
   def enabledInterpolated(bh: Blackhole): Unit =
     given Logging[Try] = atTrace
-    bh.consume(debug"event ${domain.sample}")
+    val event          = domain.sample
+    bh.consume(debug"event $event")
 
   @Benchmark
   def enabledDirectLazy(bh: Blackhole): Unit =
