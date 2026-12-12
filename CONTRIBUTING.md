@@ -110,7 +110,8 @@ release itself (`publishSigned`, then `sonaRelease`). The second is a relocation
 `now.sendline` and no jars, and then unsets it. Both stage into `target/sona-staging`, which keeps whatever earlier
 releases left there, so empty it before each deployment. No later release publishes under `org.logging4s`.
 
-Each release adds a section at the top of [CHANGELOG.md](CHANGELOG.md), in the same commit as the version bump.
+Each release adds a section at the top of [CHANGELOG.md](CHANGELOG.md), in the same commit as the version bump,
+and sets the new version in the README's install snippets. CI fails when the two differ.
 
 ## Opening a pull request
 
