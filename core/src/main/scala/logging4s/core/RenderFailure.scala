@@ -4,7 +4,7 @@ import scala.util.control.NonFatal
 
 private[logging4s] object RenderFailure:
 
-  def guarded[A](render: => A, failed: String => A): A =
+  inline def guarded[A](inline render: A, inline failed: String => A): A =
     try render
     catch case NonFatal(error) => failed(placeholder(error))
 
