@@ -39,6 +39,15 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-sbt-
 
+      - name: Check the version in README
+        run: |
+          version=$(sed -n 's/^ *version *:= "\(.*\)",$/\1/p' build.sbt)
+          stale=$(grep -E '^ *"now\.sendline" %% "logging4s-' README.md | grep -vF "% \"$version\"" || true)
+          if [ -z "$version" ] || [ -n "$stale" ]; then
+            echo "::error::README installs a version other than ${version:-unknown}: $stale"
+            exit 1
+          fi
+
       - name: Check formatting
         run: sbt "scalafmtCheckAll; scalafmtSbtCheck"
 
