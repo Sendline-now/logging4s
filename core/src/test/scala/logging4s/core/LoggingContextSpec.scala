@@ -3,6 +3,9 @@ package logging4s.core
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers
 
+import logging4s.core.syntax.all.*
+import logging4s.core.testing.RecordingLogging
+
 class LoggingContextSpec extends AnyWordSpec, Matchers:
 
   "LoggingContext" must:
@@ -58,3 +61,14 @@ class LoggingContextSpec extends AnyWordSpec, Matchers:
       )
 
       context.values shouldEqual Seq(LoggableValue(ValueKey("user"), PlainString("2"), JsonString("2")))
+
+    "let the last of several spellings of one key win, as a chain of withContext does" in:
+      val values  = Seq(1.asLogValue("userId"), 2.asLogValue("user_id"), 3.asLogValue("userId"))
+      val log     = RecordingLogging[Identity]()
+      val chained = values.foldLeft[Logging[Identity]](log)((logging, value) => logging.withContext(LoggingContext(value)))
+
+      log.withContext(LoggingContext(values)).info("at once")
+      chained.info("one by one")
+
+      log.recorded.map(_.jsonOf("user_id")) shouldEqual Seq(Some("3"), Some("3"))
+      log.recorded.map(_.keys) shouldEqual Seq(Seq("user_id"), Seq("user_id"))

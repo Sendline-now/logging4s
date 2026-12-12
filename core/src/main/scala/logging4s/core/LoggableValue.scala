@@ -1,7 +1,5 @@
 package logging4s.core
 
-import scala.util.control.NonFatal
-
 import logging4s.core.config.{KeyNameStyle, LoggableEncodingConfig}
 
 into sealed trait LoggableValue:
@@ -24,15 +22,11 @@ object LoggableValue:
     override def withKey(updatedKey: ValueKey): LoggableValue = copy(key = updatedKey)
 
   private final class Deferred[A](val key: ValueKey, value: A, loggable: Loggable[A]) extends LoggableValue:
-    override lazy val plain: PlainString = guarded(loggable.plain(value), PlainString(_))
-    override lazy val json: JsonString   = guarded(loggable.json(value), JsonString.quoted)
-    override lazy val absent: Boolean    = guarded(loggable.isAbsent(value), _ => false)
+    override lazy val plain: PlainString = RenderFailure.guarded(loggable.plain(value), PlainString(_))
+    override lazy val json: JsonString   = RenderFailure.guarded(loggable.json(value), JsonString.quoted)
+    override lazy val absent: Boolean    = RenderFailure.guarded(loggable.isAbsent(value), _ => false)
 
     override def withKey(updatedKey: ValueKey): LoggableValue = Deferred(updatedKey, value, loggable)
-
-  private def guarded[B](render: => B, failed: String => B): B =
-    try render
-    catch case NonFatal(error) => failed(s"[failed to render: $error]")
 
   def normalizeKeys(values: Seq[LoggableValue])(using cfg: LoggableEncodingConfig): Seq[LoggableValue] =
     def formatted(value: LoggableValue): String = cfg.keyNameStyle.format(value.key.value)
@@ -63,29 +57,10 @@ object LoggableValue:
     if !collides(values, reserved)
     then values
     else
-      val taken = scala.collection.mutable.HashSet.from(values.iterator.map(_.key))
-      val seen  = scala.collection.mutable.Map.empty[ValueKey, Int].withDefaultValue(0)
+      val unique = UniqueNames(values.iterator.map(_.key.value) ++ reserved.iterator.map(_.value))
+      val seen   = scala.collection.mutable.HashSet.from(reserved)
 
-      taken ++= reserved
-
-      values.map { value =>
-        seen(value.key) += 1
-
-        val firstOccurrence = seen(value.key) == 1
-
-        if firstOccurrence && !reserved.contains(value.key)
-        then value
-        else
-          var index     = if firstOccurrence then 2 else seen(value.key)
-          var candidate = value.key.suffixed(index)
-
-          while taken.contains(candidate) do
-            index += 1
-            candidate = value.key.suffixed(index)
-
-          taken += candidate
-          value.withKey(candidate)
-      }
+      values.map(value => if seen.add(value.key) then value else value.withKey(ValueKey(unique.suffix(value.key.value))))
   end deduplicateKeys
 
   def withSource(values: Seq[LoggableValue], position: Position)(using cfg: LoggableEncodingConfig): Seq[LoggableValue] =
@@ -94,12 +69,8 @@ object LoggableValue:
     else if !values.exists(_.key == Position.Key)
     then values :+ Position.asLogValue(position)
     else
-      val taken = values.iterator.map(_.key).toSet
-      var index = 2
-
-      while taken.contains(Position.Key.suffixed(index)) do index += 1
-
-      values :+ Position.asLogValue(position).withKey(Position.Key.suffixed(index))
+      val key = UniqueNames(values.iterator.map(_.key.value)).suffix(Position.Key.value)
+      values :+ Position.asLogValue(position).withKey(ValueKey(key))
 
   def omitAbsent(values: Seq[LoggableValue]): Seq[LoggableValue] =
     if values.exists(_.absent) then values.filterNot(_.absent) else values
@@ -120,5 +91,10 @@ object LoggableValue:
     if values.sizeIs <= 1 then values
     else
       val merged = scala.collection.mutable.LinkedHashMap.empty[ValueKey, LoggableValue]
-      values.foreach(value => merged.update(value.key, value))
+
+      values.foreach { value =>
+        merged.remove(value.key): Unit
+        merged.update(value.key, value)
+      }
+
       if merged.size == values.size then values else merged.values.toSeq

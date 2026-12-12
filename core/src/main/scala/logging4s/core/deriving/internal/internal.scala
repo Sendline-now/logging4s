@@ -1,9 +1,10 @@
 package logging4s.core.deriving.internal
 
+import scala.annotation.tailrec
 import scala.deriving.Mirror
 
 import logging4s.core.*
-import logging4s.core.deriving.FieldPolicy
+import logging4s.core.deriving.{FieldPolicy, MaskMode}
 import logging4s.core.config.LoggableEncodingConfig
 
 private[internal] def decapitalize(name: String): String =
@@ -11,45 +12,27 @@ private[internal] def decapitalize(name: String): String =
   then name
   else s"${name.head.toLower}${name.tail}"
 
-private final case class FieldSpec(
-    loggable: Loggable[Any],
-    key: String,
-    quotedKey: String,
-    policy: FieldPolicy,
-)
+private final case class FieldSpec(loggable: Loggable[Any], key: String, policy: FieldPolicy):
+  val quotedKey: String = JsonString.quoted(key).value
 
-private[internal] def uniqueNames(names: List[String]): List[String] =
-  if names.distinct.sizeIs == names.size
-  then names
-  else
-    val taken = scala.collection.mutable.HashSet.from(names)
-    val seen  = scala.collection.mutable.Map.empty[String, Int].withDefaultValue(0)
+  def embedded: Boolean = !policy.hidden && !policy.unembedded
 
-    names.map { name =>
-      seen(name) += 1
-
-      if seen(name) == 1
-      then name
-      else
-        var index = seen(name)
-
-        while taken.contains(s"${name}_$index") do index += 1
-
-        val candidate = s"${name}_$index"
-        taken += candidate
-        candidate
-    }
-
-private def nestedNames(loggable: Loggable[Any]): Option[List[String]] =
+@tailrec
+private def unwrapped(loggable: Loggable[?]): Loggable[?] =
   loggable match
-    case product: ProductLoggable[?] => Some(product.fieldNames)
+    case view: LoggableView[?] => unwrapped(view.origin)
+    case other                 => other
+
+private def nestedNames(loggable: Loggable[?]): Option[List[String]] =
+  unwrapped(loggable) match
+    case product: ProductLoggable[?] => product.fieldNames
     case _                           => None
 
 final class TupleLoggable[T <: Tuple](codecs: => List[Loggable[Any]], cfg: LoggableEncodingConfig) extends Loggable[T]:
 
   private lazy val loggables: List[Loggable[Any]] = codecs
 
-  private lazy val fieldKeys: List[String] = uniqueNames(loggables.map(_.key.value))
+  private lazy val fieldKeys: List[String] = UniqueNames.of(loggables.map(_.key.value))
 
   override lazy val key: ValueKey = ValueKey.combine(loggables.map(_.key)*)
 
@@ -84,56 +67,75 @@ final class ProductLoggable[A](
 
   private[internal] def fieldless: Boolean = specs.isEmpty
 
-  private[internal] lazy val fieldNames: List[String] =
-    specs.filterNot(_.policy.hidden).flatMap { spec =>
+  private[internal] lazy val fieldNames: Option[List[String]] =
+    specs.filterNot(_.policy.hidden).foldRight(Option(List.empty[String])) { (spec, names) =>
       if spec.policy.unembedded
-      then nestedNames(spec.loggable).getOrElse(List(spec.key))
-      else List(spec.key)
+      then names.flatMap(rest => nestedNames(spec.loggable).map(_ ::: rest))
+      else names.map(spec.key :: _)
     }
 
   private lazy val specs: List[FieldSpec] =
     val drafts = labels.lazyZip(codecs).map { (label, loggable) =>
       val policy = policies.getOrElse(label, FieldPolicy.none)
-      (loggable, cfg.keyNameStyle.format(policy.name.getOrElse(label)), policy)
+      val key    = cfg.keyNameStyle.format(policy.name.getOrElse(label))
+
+      FieldSpec(loggable, key, policy.copy(unembedded = policy.unembedded && policy.mask.isEmpty && !policy.hidden))
     }
 
-    val ownKeys = drafts.collect { case (_, key, policy) if !policy.hidden && !policy.unembedded => key }
+    val ownKeys = UniqueNames.of(drafts.filter(_.embedded).map(_.key)).iterator
+    val named   = drafts.map(spec => if spec.embedded then spec.copy(key = ownKeys.next()) else spec)
+    val claimed = scala.collection.mutable.HashSet.from(named.filter(_.embedded).map(_.key))
 
-    val settled = drafts
-      .foldLeft((List.empty[(Loggable[Any], String, FieldPolicy)], ownKeys.toSet)) { case ((done, claimed), draft) =>
-        val (loggable, key, policy) = draft
+    val settled = named.map { spec =>
+      if !spec.policy.unembedded
+      then spec
+      else
+        val inner = nestedNames(spec.loggable).getOrElse(Nil)
 
-        if policy.hidden || !policy.unembedded
-        then (draft :: done, claimed)
+        if inner.exists(claimed.contains)
+        then
+          val key = UniqueNames(claimed).settle(spec.key)
+          claimed += key
+          spec.copy(key = key, policy = spec.policy.copy(unembedded = false))
         else
-          nestedNames(loggable) match
-            case Some(inner) if inner.exists(claimed.contains) => ((loggable, key, policy.copy(unembedded = false)) :: done, claimed + key)
-            case Some(inner)                                   => (draft :: done, claimed ++ inner)
-            case None                                          => (draft :: done, claimed)
-      }
-      ._1
-      .reverse
-
-    val materialized = settled.zipWithIndex.collect {
-      case ((_, key, policy), index) if !policy.hidden && !policy.unembedded => index -> key
+          claimed ++= inner
+          spec
     }
 
-    val renamed = materialized.map(_._1).zip(uniqueNames(materialized.map(_._2))).toMap
-
-    settled.zipWithIndex.map { case ((loggable, key, policy), index) =>
-      val fieldKey = renamed.getOrElse(index, key)
-
-      FieldSpec(
-        loggable = loggable,
-        key = fieldKey,
-        quotedKey = JsonString.quoted(fieldKey).value,
-        policy = policy,
-      )
+    settled.map { spec =>
+      if !spec.policy.unembedded
+      then spec
+      else
+        val inner = nestedNames(spec.loggable).getOrElse(Nil).toSet
+        val key   = UniqueNames(claimed.filterNot(inner)).settle(spec.key)
+        claimed += key
+        spec.copy(key = key)
     }
   end specs
 
+  private lazy val claimedKeys: Set[String] =
+    specs
+      .filterNot(_.policy.hidden)
+      .flatMap(spec => if spec.policy.unembedded then spec.key :: nestedNames(spec.loggable).getOrElse(Nil) else List(spec.key))
+      .toSet
+
   private def visible(spec: FieldSpec, value: Any): Boolean =
-    !spec.policy.hidden && !(cfg.omitAbsentValues && spec.loggable.isAbsent(value))
+    !spec.policy.hidden && !(cfg.omitAbsentValues && RenderFailure.guarded(spec.loggable.isAbsent(value), _ => false))
+
+  private def masked(spec: FieldSpec, mode: MaskMode, value: Any): String =
+    mode match
+      case MaskMode.Fixed(mask) => mask
+      case _                    => RenderFailure.guarded(mode(spec.loggable.plain(value).value), _ => ProductLoggable.Concealed)
+
+  private def fieldJson(spec: FieldSpec, value: Any): String =
+    spec.policy.mask match
+      case Some(mode) => JsonString.quoted(masked(spec, mode, value)).value
+      case None       => RenderFailure.guarded(spec.loggable.json(value), JsonString.quoted).value
+
+  private def fieldPlain(spec: FieldSpec, value: Any): String =
+    spec.policy.mask match
+      case Some(mode) => masked(spec, mode, value)
+      case None       => RenderFailure.guarded(spec.loggable.plain(value), PlainString(_)).value
 
   override def json(a: A): JsonString =
     if specs.isEmpty && singleton then JsonString.quoted(typeName)
@@ -141,38 +143,40 @@ final class ProductLoggable[A](
     else
       val fields = a.asInstanceOf[Product].productIterator
       val sb     = new java.lang.StringBuilder(64 + 16 * specs.size).append('{')
+      val extra  = scala.collection.mutable.HashSet.empty[String]
       var first  = true
 
-      def entry(quotedKey: String, rawValue: String): Unit =
-        if !first
-        then sb.append(','): Unit
-
-        sb.append(quotedKey).append(':').append(rawValue): Unit
+      def separate(): Unit =
+        if !first then sb.append(','): Unit
         first = false
-      end entry
+
+      def spliceable(spec: FieldSpec, raw: String): Boolean =
+        ObjectKeys.isObject(raw) && (nestedNames(spec.loggable).isDefined || {
+          val keys = ObjectKeys.of(raw)
+          val free = !keys.exists(key => (claimedKeys.contains(key) && key != spec.key) || extra.contains(key))
+          if free then extra ++= keys
+          free
+        })
 
       specs.foreach { spec =>
-        val v = fields.next()
-        if visible(spec, v)
+        val value = fields.next()
+
+        if visible(spec, value)
         then
-          spec.policy.mask match
-            case Some(mode) => entry(spec.quotedKey, JsonString.quoted(mode(spec.loggable.plain(v).value)).value)
-            case None       =>
-              val raw = spec.loggable.json(v).value
-              if !spec.policy.unembedded
-              then entry(spec.quotedKey, raw)
-              else if raw.length >= 2 && raw.charAt(0) == '{' && raw.charAt(raw.length - 1) == '}'
-              then
-                if raw.length > 2
-                then
-                  if !first
-                  then sb.append(','): Unit
-                  sb.append(raw, 1, raw.length - 1)
-                  first = false
-              else entry(spec.quotedKey, raw)
+          val raw = fieldJson(spec, value)
+
+          if !spec.policy.unembedded || !spliceable(spec, raw)
+          then
+            separate()
+            sb.append(spec.quotedKey).append(':').append(raw): Unit
+          else if raw.length > 2
+          then
+            separate()
+            sb.append(raw, 1, raw.length - 1): Unit
       }
 
       JsonString(sb.append('}').toString)
+  end json
 
   override def plain(a: A): PlainString =
     if specs.isEmpty
@@ -187,15 +191,14 @@ final class ProductLoggable[A](
         val v = fields.next()
         if visible(spec, v)
         then
-          val text = spec.policy.mask match
-            case Some(mode) => mode(spec.loggable.plain(v).value)
-            case None       => spec.loggable.plain(v).value
-
-          style.field(sb, spec.key, text, first)
+          style.field(sb, spec.key, fieldPlain(spec, v), first)
           first = false
       }
 
       PlainString(style.close(sb).toString)
+
+object ProductLoggable:
+  private val Concealed = "***"
 
 final class SumLoggable[A](
     typeName: String,
@@ -208,38 +211,45 @@ final class SumLoggable[A](
   private lazy val variants: Vector[Loggable[Any]] = codecs.toVector
 
   private lazy val tags: Vector[Option[String]] =
-    cfg.sumTypeDiscriminator match
-      case None        => Vector.fill(variants.size)(None)
-      case Some(field) =>
-        variants.lazyZip(labels).map { (variant, label) =>
-          variant match
-            case _: SumLoggable[?] => None
-            case _                 =>
-              val taken = nestedNames(variant).getOrElse(Nil).toSet
-              val name  = if !taken.contains(field) then field else Iterator.from(2).map(i => s"${field}_$i").find(!taken.contains(_)).get
-              Some(s"${JsonString.quoted(name).value}:${JsonString.quoted(label).value}")
-        }
+    variants.lazyZip(labels).map { (variant, label) =>
+      for
+        field <- cfg.sumTypeDiscriminator
+        names <- nestedNames(variant)
+      yield tag(field, names, label)
+    }
 
   private lazy val fieldless: Vector[Boolean] =
-    variants.map {
-      case product: ProductLoggable[?] => product.fieldless
-      case _                           => false
+    variants.map { variant =>
+      unwrapped(variant) match
+        case product: ProductLoggable[?] => product.fieldless
+        case _                           => false
     }
+
+  private lazy val nested: Vector[Boolean] = variants.map(unwrapped(_).isInstanceOf[SumLoggable[?]])
+
+  private def tag(field: String, names: List[String], label: String): String =
+    s"${JsonString.quoted(UniqueNames(names).settle(field)).value}:${JsonString.quoted(label).value}"
 
   override val key: ValueKey = ValueKey(decapitalize(typeName))
 
   override def json(a: A): JsonString =
     val ordinal = mirror.ordinal(a)
 
-    tags(ordinal) match
-      case Some(tag) if fieldless(ordinal) => JsonString(s"{$tag}")
-      case Some(tag)                       => tagged(tag, variants(ordinal).json(a).value)
-      case None                            => variants(ordinal).json(a)
+    cfg.sumTypeDiscriminator match
+      case Some(field) if !nested(ordinal) =>
+        if fieldless(ordinal)
+        then JsonString(s"{${tag(field, Nil, labels(ordinal))}}")
+        else tagged(ordinal, field, variants(ordinal).json(a))
+      case _                               => variants(ordinal).json(a)
 
-  private def tagged(tag: String, raw: String): JsonString =
-    if raw.length < 2 || raw.charAt(0) != '{' || raw.charAt(raw.length - 1) != '}' then JsonString(raw)
-    else if raw.length == 2 then JsonString(s"{$tag}")
-    else JsonString(s"{$tag,${raw.substring(1)}")
+  private def tagged(ordinal: Int, field: String, json: JsonString): JsonString =
+    val raw = json.value
+
+    if !ObjectKeys.isObject(raw)
+    then json
+    else
+      val lead = tags(ordinal).getOrElse(tag(field, ObjectKeys.of(raw), labels(ordinal)))
+      if raw.length == 2 then JsonString(s"{$lead}") else JsonString(s"{$lead,${raw.substring(1)}")
 
   override def plain(a: A): PlainString = variants(mirror.ordinal(a)).plain(a)
 

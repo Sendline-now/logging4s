@@ -6,7 +6,9 @@ import scala.util.Try
 
 import org.slf4j.LoggerFactory
 import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.encoder.Encoder
 import ch.qos.logback.core.OutputStreamAppender
+import net.logstash.logback.encoder.LogstashEncoder
 import ch.qos.logback.classic.{Level as LogbackLevel, Logger as LogbackLogger}
 
 import logging4s.core.{Delay, Identity, Logging, LoggingContext}
@@ -14,11 +16,13 @@ import logging4s.core.conformance.{BackendConformance, CapturedRecord, JsonRecor
 
 import LogbackInstances.given
 
-class LogbackConformanceSpec extends BackendConformance:
+class LogbackConformanceSpec extends LogbackConformance("logback", () => new Logging4sEncoder())
+
+class LogstashConformanceSpec extends LogbackConformance("logstash", () => new LogstashEncoder())
+
+abstract class LogbackConformance(override val backendName: String, newEncoder: () => Encoder[ILoggingEvent]) extends BackendConformance:
 
   LogbackWarmup.touch()
-
-  override def backendName: String = "logback"
 
   override def atInfo(loggerName: String)(using Delay[Identity]): Logging[Identity] =
     LoggerFactory.getLogger(loggerName).asInstanceOf[LogbackLogger].setLevel(LogbackLevel.INFO)
@@ -33,7 +37,7 @@ class LogbackConformanceSpec extends BackendConformance:
       val loggerContext = logbackLogger.getLoggerContext
       val out           = new ByteArrayOutputStream()
 
-      val encoder = new Logging4sEncoder()
+      val encoder = newEncoder()
       encoder.setContext(loggerContext)
       encoder.start()
 

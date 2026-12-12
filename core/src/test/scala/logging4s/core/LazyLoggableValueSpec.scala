@@ -95,8 +95,8 @@ class LazyLoggableValueSpec extends AnyWordSpec, Matchers:
 
       val value = LoggableValue.deferred(ValueKey("broken"), 1, broken)
 
-      value.plain shouldEqual """[failed to render: java.lang.IllegalStateException: bad "codec"]"""
-      value.json shouldEqual """"[failed to render: java.lang.IllegalStateException: bad \"codec\"]""""
+      value.plain shouldEqual "[failed to render: java.lang.IllegalStateException]"
+      value.json shouldEqual "\"[failed to render: java.lang.IllegalStateException]\""
       value.absent shouldEqual false
 
   "A hand-built LoggableValue" must:
