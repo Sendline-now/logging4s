@@ -15,59 +15,77 @@ object PlainJson:
     private var index = 0
 
     def read(): String =
-      val text = value()
+      val sb = new java.lang.StringBuilder(json.length + 32)
+      value(sb)
       skipSpaces()
       require(index == json.length)
-      text
+      sb.toString
 
-    private def value(): String =
+    private def value(sb: java.lang.StringBuilder): Unit =
       skipSpaces()
       json.charAt(index) match
-        case '{' => style.renderFields(members('}')(field()))
-        case '[' => members(']')(value()).mkString("[", ",", "]")
-        case '"' => string()
-        case _   => literal()
+        case '{' => obj(sb)
+        case '[' => array(sb)
+        case '"' => string(sb)
+        case _   => literal(sb)
 
-    private def field(): (String, String) =
-      skipSpaces()
-      val key = string()
-      expect(':')
-      key -> value()
+    private def obj(sb: java.lang.StringBuilder): Unit =
+      style.open(sb): Unit
+      members('}') { first =>
+        skipSpaces()
+        val key = name()
+        expect(':')
+        style.fieldWith(sb, key, first)(value)
+      }
+      style.close(sb): Unit
 
-    private def members[A](closing: Char)(member: => A): Seq[A] =
+    private def array(sb: java.lang.StringBuilder): Unit =
+      sb.append('['): Unit
+      members(']') { first =>
+        if !first then sb.append(','): Unit
+        value(sb)
+      }
+      sb.append(']'): Unit
+
+    private def members(closing: Char)(member: Boolean => Unit): Unit =
+      var first = true
       index += 1
       skipSpaces()
 
-      if json.charAt(index) == closing
-      then
-        index += 1
-        Nil
-      else
-        val found = Seq.newBuilder[A]
-        found += member
+      while json.charAt(index) != closing do
+        if !first then expect(',')
+        member(first)
+        first = false
         skipSpaces()
 
-        while json.charAt(index) != closing do
-          expect(',')
-          found += member
-          skipSpaces()
-
-        index += 1
-        found.result()
+      index += 1
     end members
 
-    private def string(): String =
-      require(json.charAt(index) == '"')
-      val end  = ObjectKeys.closingQuote(json, index + 1)
-      val text = ObjectKeys.unescape(json.substring(index + 1, end))
-      index = end + 1
-      text
+    private def name(): String =
+      val start = index + 1
+      ObjectKeys.unescape(json.substring(start, pastString()))
 
-    private def literal(): String =
+    private def string(sb: java.lang.StringBuilder): Unit =
+      val start = index + 1
+      val end   = pastString()
+      val slash = json.indexOf('\\', start)
+
+      if slash < 0 || slash >= end
+      then sb.append(json, start, end): Unit
+      else sb.append(ObjectKeys.unescape(json.substring(start, end))): Unit
+
+    private def pastString(): Int =
+      require(json.charAt(index) == '"')
+      val end = ObjectKeys.closingQuote(json, index + 1)
+      require(end < json.length)
+      index = end + 1
+      end
+
+    private def literal(sb: java.lang.StringBuilder): Unit =
       val start = index
       while index < json.length && !isDelimiter(json.charAt(index)) do index += 1
       require(index > start)
-      json.substring(start, index)
+      sb.append(json, start, index): Unit
 
     private def expect(char: Char): Unit =
       skipSpaces()

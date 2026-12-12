@@ -143,8 +143,9 @@ final class ProductLoggable[A](
     else
       val fields = a.asInstanceOf[Product].productIterator
       val sb     = new java.lang.StringBuilder(64 + 16 * specs.size).append('{')
-      val extra  = scala.collection.mutable.HashSet.empty[String]
       var first  = true
+
+      lazy val extra = scala.collection.mutable.HashSet.empty[String]
 
       def separate(): Unit =
         if !first then sb.append(','): Unit

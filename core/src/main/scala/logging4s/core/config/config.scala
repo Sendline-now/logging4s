@@ -119,17 +119,34 @@ enum PlainValuesStyle:
     if this == CurlyMap then sb.append('}') else sb
 
   private[core] def field(sb: java.lang.StringBuilder, key: String, value: String, first: Boolean): Unit =
+    fieldWith(sb, key, first)(_.append(value))
+
+  private[core] def fieldWith(sb: java.lang.StringBuilder, key: String, first: Boolean)(write: java.lang.StringBuilder => Any): Unit =
     if !first then sb.append(separator): Unit
+    if this == Bracketed then sb.append('['): Unit
+
+    sb.append(key).append(assignment): Unit
+
+    if this == Logfmt
+    then
+      val value = new java.lang.StringBuilder
+      write(value): Unit
+      sb.append(logfmt(value.toString)): Unit
+    else write(sb): Unit
 
     this match
-      case Arrow         => sb.append(key).append(" -> (").append(value).append(')'): Unit
-      case ArrowBare     => sb.append(key).append(" -> ").append(value): Unit
-      case Logfmt        => sb.append(key).append('=').append(logfmt(value)): Unit
-      case KeyValueComma => sb.append(key).append('=').append(value): Unit
-      case Colon         => sb.append(key).append(": ").append(value): Unit
-      case Bracketed     => sb.append('[').append(key).append('=').append(value).append(']'): Unit
-      case Parens        => sb.append(key).append('(').append(value).append(')'): Unit
-      case CurlyMap      => sb.append(key).append('=').append(value): Unit
+      case Arrow | Parens => sb.append(')'): Unit
+      case Bracketed      => sb.append(']'): Unit
+      case _              => ()
+  end fieldWith
+
+  private def assignment: String =
+    this match
+      case Arrow     => " -> ("
+      case ArrowBare => " -> "
+      case Colon     => ": "
+      case Parens    => "("
+      case _         => "="
 
   private def separator: String =
     this match
