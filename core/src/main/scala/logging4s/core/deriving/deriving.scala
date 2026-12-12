@@ -16,8 +16,10 @@ enum MaskMode:
     this match
       case Fixed(mask)  => mask
       case Full         => "*" * value.length
-      case KeepLast(n)  => if value.length <= n then value else "*" * (value.length - n) + value.takeRight(n)
-      case KeepFirst(n) => if value.length <= n then value else value.take(n) + "*" * (value.length - n)
+      case KeepLast(n)  => if revealsAll(value, n) then "*" * value.length else "*" * (value.length - n) + value.takeRight(n)
+      case KeepFirst(n) => if revealsAll(value, n) then "*" * value.length else value.take(n) + "*" * (value.length - n)
+
+  private def revealsAll(value: String, visible: Int): Boolean = visible < 0 || value.length <= visible
 
 final case class FieldPolicy(
     name: Option[String] = None,

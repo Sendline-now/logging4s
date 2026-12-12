@@ -45,6 +45,30 @@ class InterpolatedCauseSpec extends AnyWordSpec, Matchers:
       event.cause shouldEqual Some(second)
       event.keys shouldEqual Seq("first")
 
+    "evaluate the holes once, left to right, wherever the cause is" in:
+      given Logging[Identity] = RecordingLogging[Identity]()
+      var order               = Vector.empty[String]
+
+      def traced[A](name: String, value: A): A =
+        order :+= name
+        value
+
+      error"failed ${traced("id", 1)} ${traced("cause", new RuntimeException("boom"))} ${traced("retry", 2)}"
+
+      order shouldEqual Vector("id", "cause", "retry")
+
+    "evaluate no hole when the level is off" in:
+      given Logging[Identity] = Logging.noop[Identity]
+      var evaluated           = false
+
+      def failure(): Throwable =
+        evaluated = true
+        new RuntimeException("boom")
+
+      error"failed ${failure()}"
+
+      evaluated shouldEqual false
+
     "leave the cause empty when no hole is a throwable" in:
       val log                 = RecordingLogging[Identity]()
       given Logging[Identity] = log

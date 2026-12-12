@@ -7,7 +7,7 @@ final case class LogRecord(values: Seq[LoggableValue], structured: Seq[LoggableV
 object LogRecord:
 
   val ReservedKeys: Set[ValueKey] =
-    Set("@timestamp", "timestamp", "level", "logger", "logger_name", "thread", "thread_name", "message", "stack_trace")
+    Set("@timestamp", "timestamp", "@version", "level", "level_value", "logger", "logger_name", "thread", "thread_name", "message", "stack_trace")
       .map(ValueKey.apply)
 
   def context(current: Seq[LoggableValue], added: LoggingContext)(using LoggableEncodingConfig): LoggingContext =

@@ -64,10 +64,7 @@ private[core] object LoggingInterpolator:
 
     val causeIndex = argExprs.lastIndexWhere(_.asTerm.tpe.widen <:< TypeRepr.of[Throwable])
 
-    val cause: Expr[Option[Throwable]] =
-      if causeIndex < 0 then '{ None } else '{ Some(${ argExprs(causeIndex).asExprOf[Throwable] }) }
-
-    val values = Expr.ofSeq(argExprs.zipWithIndex.collect { case (arg, index) if index != causeIndex => toLoggableValue(arg) })
+    def valuesOf(exprs: Seq[Expr[Any]])(using Quotes): Expr[Seq[LoggableValue]] = Expr.ofSeq(exprs.map(toLoggableValue))
 
     val levelExpr = level match
       case "info"  => '{ Level.Info }
@@ -79,9 +76,23 @@ private[core] object LoggingInterpolator:
     val expansion = quotes.reflect.Position.ofMacroExpansion
     val position  = logging4s.core.Position.ofExpansion(expansion.sourceFile.name, expansion.startLine + 1)
 
+    def emitted(logger: Expr[Logging[F]])(using Quotes): Expr[F[Unit]] =
+      if causeIndex < 0
+      then '{ $logger.emit($levelExpr, $message, None, ${ valuesOf(argExprs) })(using $position) }
+      else
+        val following = argExprs.drop(causeIndex + 1)
+
+        '{
+          val leading = ${ valuesOf(argExprs.take(causeIndex)) }
+          val cause   = ${ argExprs(causeIndex).asExprOf[Throwable] }
+          val values  = ${ if following.isEmpty then 'leading else '{ leading ++ ${ valuesOf(following) } } }
+
+          $logger.emit($levelExpr, $message, Some(cause), values)(using $position)
+        }
+
     '{
       val logger = $logging
-      if logger.enabled($levelExpr) then logger.emit($levelExpr, $message, $cause, $values)(using $position) else logger.unit
+      if logger.enabled($levelExpr) then ${ emitted('logger) } else logger.unit
     }
 
   private def joinParts(parts: Seq[String]): String =

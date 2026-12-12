@@ -16,6 +16,8 @@ import scala.jdk.CollectionConverters.given
 
 class LoggingSlf4jSpec extends AnyWordSpec, Matchers:
 
+  Slf4jWarmup.touch()
+
   "Logging backed by bare slf4j" must:
     "right create for default Delay implementations" in:
       val resultTry =

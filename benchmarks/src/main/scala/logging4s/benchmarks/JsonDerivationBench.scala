@@ -5,10 +5,10 @@ import java.util.concurrent.TimeUnit
 import org.openjdk.jmh.annotations.*
 import org.openjdk.jmh.infra.Blackhole
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{writeToString, JsonValueCodec}
 import com.github.plokhotnyuk.jsoniter_scala.macros.JsonCodecMaker
 
-import logging4s.core.{Loggable, PlainEncoder, PlainString}
+import logging4s.core.{JsonString, Loggable, PlainEncoder, PlainString}
 import logging4s.json.jsoniter.JsoniterInstances.given
 
 final case class Bench(id: Int, name: String, age: Int, active: Boolean, score: Double, tag: String)
@@ -20,7 +20,7 @@ object JsonDerivationBench:
   given PlainEncoder[Bench]   = (b: Bench) => PlainString(b.toString)
 
   val derivedLoggable: Loggable[Bench]      = Loggable.derived
-  val makeLoggable: Loggable[Bench]         = Loggable.fromEncoders[Bench]("bench")
+  val makeLoggable: Loggable[Bench]         = Loggable.make(b => JsonString(writeToString(b)), b => PlainString(b.toString))
   val fromEncodersLoggable: Loggable[Bench] = Loggable.fromEncoders
 
 @State(Scope.Benchmark)

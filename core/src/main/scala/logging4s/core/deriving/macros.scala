@@ -7,7 +7,7 @@ import scala.compiletime.{constValue, erasedValue, summonAll, summonFrom, summon
 
 import logging4s.core.deriving.internal.*
 import logging4s.core.config.LoggableEncodingConfig
-import logging4s.core.{JsonEncoder, Loggable, PlainEncoder, PlainString}
+import logging4s.core.{JsonEncoder, Loggable, PlainEncoder}
 
 private[core] object macros:
 
@@ -38,25 +38,11 @@ private[core] object macros:
       summonFrom {
         case pe: PlainEncoder[A] => pe
         case _                   =>
-          inline if derivable[A]
-          then PlainEncoder.derived[A](using summonInline[Mirror.Of[A]])
-          else (a: A) => PlainString(enc.encode(a).value)
+          val style = summonInline[LoggableEncodingConfig].plainValuesStyle
+          (a: A) => PlainJson.render(enc.encode(a), style)
       }
 
     EncodersLoggable[A](key, enc, plainEnc)
-
-  private inline def derivable[A]: Boolean = ${ derivableImpl[A] }
-
-  private def derivableImpl[A: Type](using Quotes): Expr[Boolean] = Expr(canDerive(Type.of[A]))
-
-  private def canDerive(tpe: Type[?])(using Quotes): Boolean =
-    tpe match
-      case '[a] =>
-        Expr.summon[Mirror.Of[a]] match
-          case Some('{ $_ : Mirror.ProductOf[a] { type MirroredElemTypes = elems } }) => elemTypes[elems].forall(hasLoggable)
-          case Some('{ $_ : Mirror.SumOf[a] { type MirroredElemTypes = elems } })     =>
-            elemTypes[elems].forall(variant => hasLoggable(variant) || canDerive(variant))
-          case _                                                                      => false
 
   private inline def singleton[A]: Boolean = ${ singletonImpl[A] }
 
@@ -64,15 +50,6 @@ private[core] object macros:
     import quotes.reflect.*
     val tpe = TypeRepr.of[A].dealias
     Expr(tpe.isSingleton || tpe.typeSymbol.flags.is(Flags.Module))
-
-  private def hasLoggable(tpe: Type[?])(using Quotes): Boolean =
-    tpe match
-      case '[a] => Expr.summon[Loggable[a]].isDefined
-
-  private def elemTypes[T: Type](using Quotes): List[Type[?]] =
-    Type.of[T] match
-      case '[h *: t] => Type.of[h] :: elemTypes[t]
-      case _         => Nil
 
   inline def deriveProduct[A](using p: Mirror.ProductOf[A], cfg: LoggableEncodingConfig): Loggable[A] =
     deriveProductWith[A](Map.empty)

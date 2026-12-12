@@ -2,13 +2,46 @@
 
 [← back to the README](README.md)
 
-Notable changes per release. How to migrate between major versions is in the README's
-[Migration](README.md#migration) section; what is checked for binary compatibility is in
-[Compatibility](README.md#compatibility).
+Notable changes per release. How to move between versions is in [COMPATIBILITY.md](COMPATIBILITY.md); what is checked
+for binary compatibility is in the README's [Compatibility](README.md#compatibility) section.
 
 This file starts at `1.0.1`. The `0.x` releases came before it and are listed only on
 [GitHub](https://github.com/Sendline-now/logging4s/releases). Up to `7.0.0` the organization was `org.logging4s`; from
 `7.0.0` on it is `now.sendline`.
+
+## 7.1.0
+
+Binary compatible with `7.0.0`, checked by MiMa. Some records render differently; each case is in
+[From 7.0 to 7.1](COMPATIBILITY.md#from-70-to-71).
+
+### Security
+
+- **A field behind `MaskMode.Fixed` is never rendered.** It used to be, with the result thrown away, so a `Loggable`
+  that failed with the value in its error put that value into the log. Any other mask falls back to `***` when the
+  field fails to render.
+- **`[failed to render: …]` names the error's class only.** Its message can quote the value.
+- `fromEncoders` without a `PlainEncoder` builds the message text from the codec's JSON, so a field the codec leaves
+  out no longer shows up in the message.
+- `KeepLast(n)` and `KeepFirst(n)` mask a value of `n` characters or fewer in full instead of showing it.
+- `logging4s-logback` depends on Jackson `3.3.0`. `logstash-logback-encoder` `9.0` brings `3.0.1`, which has published
+  advisories.
+
+### Changed
+
+- One field that fails to render no longer replaces the whole derived object; its siblings are written.
+- `level_value` and `@version` are reserved envelope names on every backend.
+- `Logging4sEncoder` tells apart two envelope fields configured with one name and warns in logback's status.
+- The GitHub Actions workflow moves to `checkout` `v7`, `setup-java` `v6` and `cache` `v6`.
+
+### Fixed
+
+- An object could carry a key twice: when `unembed` spliced a `Map`, a type rendered by a codec or a renamed instance,
+  when a suffix met a spliced field, when `Ior.Both` rendered as an object, and when the sum type tag met a field of a
+  variant with its own instance.
+- `LoggingContext` kept an earlier value when one key came in several spellings (`userId`, `user_id`, `userId`).
+- The interpolator evaluated the cause before the holes to its left.
+- `Logging4sEncoder` lost the event when the `toString` of a fluent key-value pair threw.
+- Many equal keys in one `Map` or one record took quadratic time and memory: 512 masked keys allocated 7 MB.
 
 ## 7.0.3
 
@@ -45,7 +78,7 @@ Binary compatible with `7.0.0`, checked by MiMa. The API and the rendered output
 ## 7.0.0
 
 Binary compatible with `org.logging4s` `6.0.0` and `6.1.0`, checked by MiMa. Only the coordinates change; how to move
-is in [From 6.1 to 7.0](README.md#from-61-to-70).
+is in [From 6.1 to 7.0](COMPATIBILITY.md#from-61-to-70).
 
 ### Changed
 
@@ -62,7 +95,7 @@ is in [From 6.1 to 7.0](README.md#from-61-to-70).
 ## 6.1.0
 
 Binary compatible with `6.0.0`, checked by MiMa. Call sites compile unchanged; what renders differently is in
-[From 6.0 to 6.1](README.md#from-60-to-61).
+[From 6.0 to 6.1](COMPATIBILITY.md#from-60-to-61).
 
 ### Added
 
@@ -97,7 +130,7 @@ Binary compatible with `6.0.0`, checked by MiMa. Call sites compile unchanged; w
 
 ## 6.0.0
 
-How to move is in [From 5.x to 6.0](README.md#from-5x-to-60).
+How to move is in [From 5.x to 6.0](COMPATIBILITY.md#from-5x-to-60).
 
 ### Added
 
@@ -124,7 +157,7 @@ How to move is in [From 5.x to 6.0](README.md#from-5x-to-60).
 
 ## 5.0.0
 
-How to move is in [From 4.x to 5.0](README.md#from-4x-to-50).
+How to move is in [From 4.x to 5.0](COMPATIBILITY.md#from-4x-to-50).
 
 ### Added
 
@@ -151,7 +184,7 @@ How to move is in [From 4.x to 5.0](README.md#from-4x-to-50).
 
 ## 4.0.0
 
-How to move is in [From 3.x to 4.0](README.md#from-3x-to-40).
+How to move is in [From 3.x to 4.0](COMPATIBILITY.md#from-3x-to-40).
 
 ### Changed
 
@@ -166,7 +199,7 @@ How to move is in [From 3.x to 4.0](README.md#from-3x-to-40).
 
 ## 3.0.0
 
-How to move is in [From 2.x to 3.0](README.md#from-2x-to-30).
+How to move is in [From 2.x to 3.0](COMPATIBILITY.md#from-2x-to-30).
 
 ### Added
 
@@ -211,7 +244,7 @@ How to move is in [From 2.x to 3.0](README.md#from-2x-to-30).
 
 ## 2.0.0
 
-How to move is in [From 1.x to 2.0](README.md#from-1x-to-20).
+How to move is in [From 1.x to 2.0](COMPATIBILITY.md#from-1x-to-20).
 
 ### Added
 
