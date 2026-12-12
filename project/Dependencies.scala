@@ -10,6 +10,7 @@ object Dependencies {
     val log4j           = "2.26.1"
     val slf4j           = "2.0.20"
     val typesafeConfig  = "1.4.10"
+    val jackson         = "3.3.0"
     val jacksonDatabind = "2.23.0"
 
     val cats              = "2.13.0"
@@ -42,9 +43,10 @@ object Dependencies {
   object Logback {
     val logbackClassic  = "ch.qos.logback"             % "logback-classic"          % Versions.logback
     val logbackEncoder  = "net.logstash.logback"       % "logstash-logback-encoder" % Versions.logbackEncoder
+    val jackson         = "tools.jackson.core"         % "jackson-databind"         % Versions.jackson
     val jacksonDatabind = "com.fasterxml.jackson.core" % "jackson-databind"         % Versions.jacksonDatabind % Test
 
-    val all: Seq[ModuleID] = Seq(logbackClassic, logbackEncoder)
+    val all: Seq[ModuleID] = Seq(logbackClassic, logbackEncoder, jackson)
   }
 
   object Log4j2 {
