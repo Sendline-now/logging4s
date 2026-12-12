@@ -57,8 +57,8 @@ runtime; a JSON library is optional — `derives Loggable` needs none:
 
 ```scala
 libraryDependencies ++= Seq(
-  "now.sendline" %% "logging4s-cats"    % "7.0.3",
-  "now.sendline" %% "logging4s-logback" % "7.0.3"
+  "now.sendline" %% "logging4s-cats"    % "7.1.0",
+  "now.sendline" %% "logging4s-logback" % "7.1.0"
 )
 ```
 
@@ -602,7 +602,7 @@ a `List[String]` — and a search index that maps one field to both an object an
 Published for Scala 3 under `now.sendline`:
 
 ```scala
-"now.sendline" %% "logging4s-<module>" % "7.0.3"
+"now.sendline" %% "logging4s-<module>" % "7.1.0"
 ```
 
 | | Module | Min. Scala | Notes |

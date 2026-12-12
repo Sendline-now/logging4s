@@ -9,10 +9,10 @@ This file starts at `1.0.1`. The `0.x` releases came before it and are listed on
 [GitHub](https://github.com/Sendline-now/logging4s/releases). Up to `7.0.0` the organization was `org.logging4s`; from
 `7.0.0` on it is `now.sendline`.
 
-## Unreleased
+## 7.1.0
 
 Binary compatible with `7.0.0`, checked by MiMa. Some records render differently; each case is in
-[From 7.0 to the next release](COMPATIBILITY.md#from-70-to-the-next-release).
+[From 7.0 to 7.1](COMPATIBILITY.md#from-70-to-71).
 
 ### Security
 
