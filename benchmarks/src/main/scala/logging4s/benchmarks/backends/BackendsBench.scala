@@ -100,7 +100,7 @@ class BackendsBench:
     Logging.createTry(name).get
 
   private def value(loggable: Loggable[domain.Event]): LoggableValue =
-    LoggableValue(loggable.key, loggable.plain(domain.sample), loggable.json(domain.sample))
+    LoggableValue.deferred(loggable.key, domain.sample, loggable)
 
   @Benchmark def consoleDerive(bh: Blackhole): Unit     = bh.consume(consoleLog.info("event", value(domain.derived)))
   @Benchmark def consoleJsoniter(bh: Blackhole): Unit   = bh.consume(consoleLog.info("event", value(domain.jsoniter)))

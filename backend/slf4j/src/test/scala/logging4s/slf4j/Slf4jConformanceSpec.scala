@@ -16,6 +16,8 @@ import scala.jdk.CollectionConverters.given
 
 class Slf4jConformanceSpec extends BackendConformance:
 
+  Slf4jWarmup.touch()
+
   override def backendName: String = "slf4j"
 
   override def atInfo(loggerName: String)(using Delay[Identity]): Logging[Identity] =

@@ -7,7 +7,7 @@ import scala.compiletime.{constValue, erasedValue, summonAll, summonFrom, summon
 
 import logging4s.core.deriving.internal.*
 import logging4s.core.config.LoggableEncodingConfig
-import logging4s.core.{JsonEncoder, Loggable, PlainEncoder, PlainString}
+import logging4s.core.{JsonEncoder, Loggable, PlainEncoder}
 
 private[core] object macros:
 
@@ -37,7 +37,9 @@ private[core] object macros:
     val plainEnc: PlainEncoder[A] =
       summonFrom {
         case pe: PlainEncoder[A] => pe
-        case _                   => (a: A) => PlainString(enc.encode(a).value)
+        case _                   =>
+          val style = summonInline[LoggableEncodingConfig].plainValuesStyle
+          (a: A) => PlainJson.render(enc.encode(a), style)
       }
 
     EncodersLoggable[A](key, enc, plainEnc)

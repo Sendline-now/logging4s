@@ -30,12 +30,12 @@ private[internal] object ObjectKeys:
     keys.result()
   end of
 
-  private def closingQuote(json: String, from: Int): Int =
+  def closingQuote(json: String, from: Int): Int =
     var index = from
     while index < json.length && json.charAt(index) != '"' do index += (if json.charAt(index) == '\\' then 2 else 1)
     math.min(index, json.length)
 
-  private def unescape(key: String): String =
+  def unescape(key: String): String =
     if key.indexOf('\\') < 0
     then key
     else
