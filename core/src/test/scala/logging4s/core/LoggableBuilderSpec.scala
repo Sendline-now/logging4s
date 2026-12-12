@@ -35,6 +35,36 @@ class LoggableBuilderSpec extends AnyWordSpec, Matchers:
       loggable.json(Account(7, "1234567890")) shouldEqual """{"user_id":7,"card_number":"***"}"""
       loggable.plain(Account(7, "1234567890")) shouldEqual "user_id -> (7), card_number -> (***)"
 
+    "mask a value no longer than the part to keep in full" in:
+      val last  = Loggable.deriving[Account].mask(_.cardNumber)(MaskMode.KeepLast(4)).derived
+      val first = Loggable.deriving[Account].mask(_.cardNumber)(MaskMode.KeepFirst(4)).derived
+
+      last.json(Account(7, "4242")) shouldEqual """{"user_id":7,"card_number":"****"}"""
+      first.json(Account(7, "42")) shouldEqual """{"user_id":7,"card_number":"**"}"""
+      MaskMode.KeepLast(-1)("4242") shouldEqual "****"
+      MaskMode.KeepFirst(0)("4242") shouldEqual "****"
+
+    "never render a field behind a fixed mask" in:
+      var calls = 0
+
+      def counted(value: String): String =
+        calls += 1
+        value
+
+      given Loggable[String] = Loggable.make[String](value => JsonString.quoted(counted(value)), value => PlainString(counted(value)))
+      val loggable           = Loggable.deriving[Account].mask(_.cardNumber)(MaskMode.Fixed("***")).derived
+
+      loggable.json(Account(7, "4242")) shouldEqual """{"user_id":7,"card_number":"***"}"""
+      loggable.plain(Account(7, "4242")) shouldEqual "user_id -> (7), card_number -> (***)"
+      calls shouldEqual 0
+
+    "replace only the field that fails to render, without repeating the error's message" in:
+      given Loggable[String] = Loggable.make[String](value => throw new IllegalStateException(value), value => throw new IllegalStateException(value))
+      val loggable           = Loggable.derived[Account]
+
+      loggable.json(Account(7, "4242")) shouldEqual """{"user_id":7,"card_number":"[failed to render: java.lang.IllegalStateException]"}"""
+      loggable.plain(Account(7, "4242")) shouldEqual "user_id -> (7), card_number -> ([failed to render: java.lang.IllegalStateException])"
+
     "rename a field's key" in:
       val loggable = Loggable.deriving[Account].rename(_.userId, "uid").derived
 

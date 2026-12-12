@@ -145,6 +145,25 @@ class Logging4sEncoderSpec extends AnyWordSpec, Matchers:
       json.get("request_id").asText() shouldEqual "abc"
       json.get("message").asText() shouldEqual "event"
 
+    "keep the line when a key-value pair's toString throws, without repeating the error's message" in:
+      val broken = new Object:
+        override def toString: String = throw new IllegalStateException("s3cr3t")
+
+      val json = mapper.readTree(captureDirect("Logging4sEncoderSpec-broken-pair") { logger =>
+        logger.atInfo().addKeyValue("broken", broken).addKeyValue("request_id", "abc").log("event")
+      })
+
+      json.get("broken").asText() shouldEqual "[failed to render: java.lang.IllegalStateException]"
+      json.get("request_id").asText() shouldEqual "abc"
+      json.get("message").asText() shouldEqual "event"
+
+    "keep the envelope names unique when two are configured alike" in:
+      val record = JsonRecord.parse(captureLine("Logging4sEncoderSpec-same-names", _.setMessageField("level"))(_.info("handled")))
+
+      record("level") shouldEqual Some("\"INFO\"")
+      record("level_2") shouldEqual Some("\"handled\"")
+      record.count("level") shouldEqual 1
+
     "write a key-value pair and an MDC entry that carry no value as JSON null, keeping the line" in:
       val json = mapper.readTree(captureDirect("Logging4sEncoderSpec-null-ambient") { logger =>
         withMdc("tenant" -> null)(logger.atInfo().addKeyValue("request_id", null: Object).log("event"))

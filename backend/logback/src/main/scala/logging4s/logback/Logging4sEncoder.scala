@@ -10,7 +10,7 @@ import org.slf4j.Marker
 import ch.qos.logback.core.encoder.EncoderBase
 import ch.qos.logback.classic.spi.{ILoggingEvent, ThrowableProxyUtil}
 
-import logging4s.core.{LoggableValue, StructuredJson, ValueKey}
+import logging4s.core.{LoggableValue, RenderFailure, StructuredJson, UniqueNames, ValueKey}
 
 class Logging4sEncoder extends EncoderBase[ILoggingEvent]:
 
@@ -29,6 +29,17 @@ class Logging4sEncoder extends EncoderBase[ILoggingEvent]:
   def setIncludeThread(include: Boolean): Unit        = includeThread = include
   def setIncludeMdc(include: Boolean): Unit           = includeMdc = include
   def setIncludeKeyValuePairs(include: Boolean): Unit = includeKeyValuePairs = include
+
+  override def start(): Unit =
+    val distinct = fields.distinct
+
+    if distinct != fields
+    then
+      addWarn(s"two envelope fields share a name, writing ${distinct.names.mkString(", ")}")
+      fields = distinct
+
+    super.start()
+  end start
 
   override def headerBytes(): Array[Byte] = Array.emptyByteArray
   override def footerBytes(): Array[Byte] = Array.emptyByteArray
@@ -49,22 +60,14 @@ class Logging4sEncoder extends EncoderBase[ILoggingEvent]:
     builder.field(names.message, message)
 
     if !mdc.isEmpty || (keyValues != null && !keyValues.isEmpty) then
-      val own   = values.iterator.map(_.key.value).toSet
-      val taken = mutable.HashSet.from(names.all) ++= own
+      val own    = values.iterator.map(_.key.value).toSet
+      val unique = UniqueNames(names.names ++ own)
 
       def ambient(key: String, value: String): Unit =
-        if !own.contains(key) then
-          var name  = key
-          var index = 2
-
-          while !taken.add(name) do
-            name = s"${key}_$index"
-            index += 1
-
-          builder.field(name, value)
+        if !own.contains(key) then builder.field(unique.settle(key), value)
 
       mdc.forEach((key, value) => ambient(key, value))
-      if keyValues != null then keyValues.forEach(pair => ambient(pair.key, if pair.value == null then null else pair.value.toString))
+      if keyValues != null then keyValues.forEach(pair => ambient(pair.key, text(pair.value)))
 
     if throwable != null then builder.field(names.stackTrace, ThrowableProxyUtil.asString(throwable))
 
@@ -72,13 +75,19 @@ class Logging4sEncoder extends EncoderBase[ILoggingEvent]:
 
     builder.resultWithNewline.getBytes(StandardCharsets.UTF_8)
 
+  private def text(value: Any): String =
+    if value == null then null else RenderFailure.guarded(value.toString, identity)
+
   private def loggableValues(markers: java.util.List[Marker]): Seq[LoggableValue] =
     if markers == null || markers.isEmpty
     then Seq.empty
     else
-      val collected = mutable.ArrayBuffer.empty[LoggableValue]
-      markers.forEach(marker => collect(marker, collected))
-      collected.toSeq
+      markers.get(0) match
+        case single: LoggableValuesMarker if markers.size == 1 => single.values
+        case _                                                 =>
+          val collected = mutable.ArrayBuffer.empty[LoggableValue]
+          markers.forEach(marker => collect(marker, collected))
+          collected.toSeq
 
   private def collect(marker: Marker, into: mutable.ArrayBuffer[LoggableValue]): Unit =
     marker match
@@ -96,5 +105,10 @@ object Logging4sEncoder:
       message: String = "message",
       stackTrace: String = "stack_trace",
   ):
-    lazy val all: Set[String]    = Set(timestamp, level, logger, thread, message, stackTrace)
-    lazy val keys: Set[ValueKey] = all.map(ValueKey(_))
+    lazy val names: List[String] = List(timestamp, level, logger, thread, message, stackTrace)
+    lazy val keys: Set[ValueKey] = names.map(ValueKey(_)).toSet
+
+    def distinct: FieldNames =
+      UniqueNames.of(names) match
+        case List(timestamp, level, logger, thread, message, stackTrace) => FieldNames(timestamp, level, logger, thread, message, stackTrace)
+        case _                                                           => this

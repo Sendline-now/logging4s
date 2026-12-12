@@ -45,6 +45,18 @@ class SumDiscriminatorSpec extends AnyWordSpec, Matchers:
 
       Loggable.derived[Event].json(Event.Typed("click", 1)) shouldEqual """{"type_2":"Typed","type":"click","id":1}"""
 
+    "suffix the discriminator when a variant with its own instance renders a field of the same name" in:
+      given LoggableEncodingConfig = tagged
+
+      given Loggable[Event.Typed] = Loggable.derived[Event.Typed]("custom")
+      Loggable.derived[Event].json(Event.Typed("click", 1)) shouldEqual """{"type_2":"Typed","type":"click","id":1}"""
+
+    "suffix the discriminator when a variant rendered by an encoder has a field of the same name" in:
+      given LoggableEncodingConfig = tagged
+
+      given Loggable[Event.Typed] = Loggable.make[Event.Typed](_ => JsonString("""{"type":"click"}"""), _ => PlainString("click"))
+      Loggable.derived[Event].json(Event.Typed("click", 1)) shouldEqual """{"type_2":"Typed","type":"click"}"""
+
     "tag a nested hierarchy once, with the leaf's name" in:
       given LoggableEncodingConfig = tagged
       val loggable                 = Loggable.derived[Shape]

@@ -6,6 +6,7 @@ import org.scalatest.matchers.should.Matchers
 import cats.data.*
 
 import logging4s.core.Loggable
+import logging4s.core.config.LoggableEncodingConfig
 
 import DataInstances.given
 
@@ -70,9 +71,14 @@ class CatsDataInstancesSpec extends AnyWordSpec, Matchers:
       Loggable[Ior[String, Int]].plain(Ior.both("err", 5)) shouldEqual "(err, 5)"
       Loggable[Ior[String, Int]].json(Ior.both("err", 5)) shouldEqual """["err",5]"""
 
+    "render both sides of an Ior like a pair of the same types when tuples are objects" in:
+      given LoggableEncodingConfig = LoggableEncodingConfig(jsonTupleAsArray = false)
+
+      Loggable[Ior[Int, Int]].json(Ior.both(1, 2)) shouldEqual """{"int":1,"int_2":2}"""
+      Loggable[Ior[String, Int]].json(Ior.both("err", 5)) shouldEqual """{"string":"err","int":5}"""
+
     "let NonEmptyMap follow the application's encoding config, like a plain Map" in:
-      given logging4s.core.config.LoggableEncodingConfig =
-        logging4s.core.config.LoggableEncodingConfig(mapAsObject = false)
+      given LoggableEncodingConfig = LoggableEncodingConfig(mapAsObject = false)
 
       val nem = NonEmptyMap.of("a" -> 1)
 

@@ -6,6 +6,7 @@ import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers
 
 import logging4s.core.syntax.all.*
+import logging4s.core.deriving.MaskMode
 import logging4s.core.{Delay, Identity, Level, Loggable, LoggableValue, Logging, LoggingContext, ValueKey}
 
 final case class CapturedRecord(message: String, fields: Seq[(String, String)]):
@@ -14,6 +15,7 @@ final case class CapturedRecord(message: String, fields: Seq[(String, String)]):
   def count(key: String): Int            = keys.count(_ == key)
 
 trait BackendConformance extends AnyWordSpec, Matchers:
+  import BackendConformance.*
 
   def backendName: String
 
@@ -101,6 +103,13 @@ trait BackendConformance extends AnyWordSpec, Matchers:
 
       record.count("level") should be <= 1
 
+      List("@version", "level_value").foreach { name =>
+        val reserved = capture(s"$backendName-conformance-reserved-$name")(_.info("event", "forged".asLogValue(name)))
+
+        reserved(name) should not be Some("\"forged\"")
+        reserved(s"${name}_2") shouldEqual Some("\"forged\"")
+      }
+
     "keep the static message text intact" in:
       val record = capture(s"$backendName-conformance-message")(_.info("user created", 7.asLogValue("id")))
 
@@ -122,9 +131,23 @@ trait BackendConformance extends AnyWordSpec, Matchers:
       }
 
       result.isSuccess shouldEqual true
-      record("broken") shouldEqual Some("\"[failed to render: java.lang.IllegalStateException: bad codec]\"")
+      record("broken") shouldEqual Some("\"[failed to render: java.lang.IllegalStateException]\"")
       record("n") shouldEqual Some("2")
-      record.message shouldEqual "event: broken -> ([failed to render: java.lang.IllegalStateException: bad codec]), n -> (2)"
+      record.message shouldEqual "event: broken -> ([failed to render: java.lang.IllegalStateException]), n -> (2)"
+
+    "keep a masked field's value out of the record when its Loggable fails with the value in the error" in:
+      given Loggable[Secret] =
+        Loggable.make[Secret]("secret")(_ => throw new IllegalArgumentException("s3cr3t"), _ => throw new IllegalArgumentException("s3cr3t"))
+
+      List(MaskMode.Fixed("***"), MaskMode.Full, MaskMode.KeepLast(2)).foreach { mode =>
+        val login  = Loggable.deriving[Login].mask(_.secret)(mode).derived
+        val record = capture(s"$backendName-conformance-masked-$mode") { logging =>
+          logging.info("login", LoggableValue.deferred(ValueKey("login"), Login(1, Secret("s3cr3t")), login))
+        }
+
+        record("login") shouldEqual Some("""{"id":1,"secret":"***"}""")
+        record.message shouldEqual "login: login -> (id -> (1), secret -> (***))"
+      }
 
     "build no effect for a record below the logger's level" in:
       var delays = 0
@@ -144,3 +167,7 @@ trait BackendConformance extends AnyWordSpec, Matchers:
       logging.withContext(LoggingContext(1.asLogValue("n"))).trace("event")
 
       delays shouldEqual 0
+
+object BackendConformance:
+  final case class Secret(text: String)
+  final case class Login(id: Int, secret: Secret)

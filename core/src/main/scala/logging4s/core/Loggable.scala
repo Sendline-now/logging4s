@@ -23,21 +23,24 @@ trait Loggable[A]:
   def isAbsent(a: A): Boolean = false
 
   final def rename(updatedKey: String): Loggable[A] =
-    new:
+    new LoggableView[A]:
+      override def origin: Loggable[?]      = self
       override val key: ValueKey            = ValueKey(updatedKey)
       override def json(a: A): JsonString   = self.json(a)
       override def plain(a: A): PlainString = self.plain(a)
       override def isAbsent(a: A): Boolean  = self.isAbsent(a)
 
   final def contramap[B](f: B => A, keyName: String = key.value): Loggable[B] =
-    new:
+    new LoggableView[B]:
+      override def origin: Loggable[?]      = self
       override val key: ValueKey            = ValueKey(keyName)
       override def json(b: B): JsonString   = self.json(f(b))
       override def plain(b: B): PlainString = self.plain(f(b))
       override def isAbsent(b: B): Boolean  = self.isAbsent(f(b))
 
   final def mapPlain(f: String => String): Loggable[A] =
-    new:
+    new LoggableView[A]:
+      override def origin: Loggable[?]      = self
       override val key: ValueKey            = self.key
       override def json(a: A): JsonString   = self.json(a)
       override def plain(a: A): PlainString = PlainString(f(self.plain(a).value))
@@ -48,6 +51,9 @@ trait Loggable[A]:
       override val key: ValueKey            = self.key
       override def plain(a: A): PlainString = PlainString(mask)
       override def json(a: A): JsonString   = JsonString.quoted(mask)
+
+private[core] trait LoggableView[A] extends Loggable[A]:
+  def origin: Loggable[?]
 
 object Loggable extends LoggableMidPriority:
   inline def apply[A](using instance: Loggable[A]): Loggable[A] = instance
@@ -272,25 +278,14 @@ object Loggable extends LoggableMidPriority:
         then encoded
         else JsonString.quoted(encoded).value
 
-      private def uniqueKey(quoted: String, taken: scala.collection.mutable.HashSet[String]): String =
-        if taken.add(quoted)
-        then quoted
-        else
-          val stem  = quoted.substring(0, quoted.length - 1)
-          var index = 2
-
-          while !taken.add(s"${stem}_$index\"") do index += 1
-
-          s"${stem}_$index\""
-
       override def json(a: Map[K, V]): JsonString =
         if !cfg.mapAsObject
         then JsonString.array(a.toSeq.map(entry.json)*)
         else if a.sizeIs <= 1
         then JsonString(a.iterator.map((k, v) => s"${objectKey(k)}:${VL.json(v).value}").mkString("{", ",", "}"))
         else
-          val taken = scala.collection.mutable.HashSet.empty[String]
-          JsonString(a.iterator.map((k, v) => s"${uniqueKey(objectKey(k), taken)}:${VL.json(v).value}").mkString("{", ",", "}"))
+          val keys = UniqueNames(suffixed = (quoted, index) => s"${quoted.dropRight(1)}_$index\"")
+          JsonString(a.iterator.map((k, v) => s"${keys.settle(objectKey(k))}:${VL.json(v).value}").mkString("{", ",", "}"))
 
 private[core] trait LoggableMidPriority extends LoggableLowPriority:
 
