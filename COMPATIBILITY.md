@@ -6,7 +6,7 @@ What changes between versions and how to move. Which Scala and JDK versions the 
 is in the README's [Compatibility](README.md#compatibility) section; the full list of changes per release is in
 [CHANGELOG.md](CHANGELOG.md).
 
-## From 7.0 to the next release
+## From 7.0 to 7.1
 
 Call sites compile unchanged, and MiMa checks every module against `7.0.0`. Recompile your own code: the interpolator
 and `fromEncoders` are inlined into it. What moves is output, in the cases below.
