@@ -687,7 +687,7 @@ logging4s only writes JSON and does not force a newer one: `jackson-module-scala
 to start next to a `jackson-databind` of another minor version. If your application can take it, raise it there:
 
 ```scala
-dependencyOverrides += "com.fasterxml.jackson.core" % "jackson-databind" % "2.23.0"
+dependencyOverrides += "com.fasterxml.jackson.core" % "jackson-databind" % "2.23.1"
 ```
 
 `logging4s-kyo` depends on a kyo release candidate (`1.0.0-RC7`). Until kyo reaches `1.0.0` final, that module sits
