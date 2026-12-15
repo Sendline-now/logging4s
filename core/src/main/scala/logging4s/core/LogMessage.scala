@@ -2,7 +2,7 @@ package logging4s.core
 
 import scala.quoted.*
 
-import logging4s.core.config.LoggableEncodingConfig
+import logging4s.core.config.{LoggableEncodingConfig, PrettyStyle}
 
 object LogMessage:
 
@@ -43,15 +43,18 @@ object LogMessage:
     renderAll(message, cause, if cfg.includeValuesInMessage then values else Nil)
 
   def renderAll(message: String, cause: Option[Throwable], values: Seq[LoggableValue])(using cfg: LoggableEncodingConfig): String =
-    if !values.exists(_.multiline)
+    if !values.exists(_.prettyStyle.isDefined)
     then renderLine(message, cause, values)
     else
-      val (blocks, inline) = values.partition(_.multiline)
+      val (blocks, inline) = values.partition(_.prettyStyle.isDefined)
       val sb               = new java.lang.StringBuilder(renderLine(message, cause, inline))
 
       blocks.foreach { value =>
-        sb.append('\n').append(sanitize(value.key.value)).append(": "): Unit
-        PrettyJson.write(sb, value.json.value)
+        sb.append('\n'): Unit
+
+        if value.prettyStyle.contains(PrettyStyle.Yaml)
+        then PrettyYaml.write(sb, value.key.value, value.json.value)
+        else PrettyJson.write(sb, value.key.value, value.json.value)
       }
 
       sb.toString

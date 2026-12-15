@@ -16,7 +16,8 @@ Binary compatible with `7.0.0`, checked by MiMa. What existing calls render is u
 ### Added
 
 - `pretty`: `log.info("config loaded", config.pretty)`, or `config.asLogValue("merger").pretty` under another key, lays the
-  value out as indented JSON below the message line. The structured field is the same as without it.
+  value out as indented JSON below the message line, and `config.pretty(PrettyStyle.Yaml)` as YAML. The structured field is
+  the same as without it.
 
 ### Changed
 

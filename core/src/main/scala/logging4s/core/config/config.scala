@@ -94,6 +94,9 @@ enum PlainTupleStyle:
       case Bare    => ""
       case Braces  => "}"
 
+enum PrettyStyle:
+  case Json, Yaml
+
 enum PlainValuesStyle:
   case Arrow, ArrowBare, Logfmt, KeyValueComma, Colon, Bracketed, Parens, CurlyMap
 

@@ -1,6 +1,6 @@
 package logging4s.core
 
-import logging4s.core.config.{KeyNameStyle, LoggableEncodingConfig}
+import logging4s.core.config.{KeyNameStyle, LoggableEncodingConfig, PrettyStyle}
 
 into sealed trait LoggableValue:
   def key: ValueKey
@@ -10,9 +10,11 @@ into sealed trait LoggableValue:
 
   def withKey(updatedKey: ValueKey): LoggableValue
 
-  def pretty: LoggableValue
+  def pretty(style: PrettyStyle): LoggableValue
 
-  private[core] def multiline: Boolean
+  final def pretty: LoggableValue = pretty(PrettyStyle.Json)
+
+  private[core] def prettyStyle: Option[PrettyStyle]
 
 object LoggableValue:
 
@@ -20,19 +22,21 @@ object LoggableValue:
 
   def deferred[A](key: ValueKey, value: A, loggable: Loggable[A]): LoggableValue = Deferred(key, value, loggable)
 
-  private final case class Rendered(key: ValueKey, plain: PlainString, json: JsonString, multiline: Boolean = false) extends LoggableValue:
+  private final case class Rendered(key: ValueKey, plain: PlainString, json: JsonString, prettyStyle: Option[PrettyStyle] = None)
+      extends LoggableValue:
     override def absent: Boolean = json == JsonString.Null
 
     override def withKey(updatedKey: ValueKey): LoggableValue = copy(key = updatedKey)
-    override def pretty: LoggableValue                        = copy(multiline = true)
+    override def pretty(style: PrettyStyle): LoggableValue    = copy(prettyStyle = Some(style))
 
-  private final class Deferred[A](val key: ValueKey, value: A, loggable: Loggable[A], val multiline: Boolean = false) extends LoggableValue:
+  private final class Deferred[A](val key: ValueKey, value: A, loggable: Loggable[A], val prettyStyle: Option[PrettyStyle] = None)
+      extends LoggableValue:
     override lazy val plain: PlainString = RenderFailure.guarded(loggable.plain(value), PlainString(_))
     override lazy val json: JsonString   = RenderFailure.guarded(loggable.json(value), JsonString.quoted)
     override lazy val absent: Boolean    = RenderFailure.guarded(loggable.isAbsent(value), _ => false)
 
-    override def withKey(updatedKey: ValueKey): LoggableValue = Deferred(updatedKey, value, loggable, multiline)
-    override def pretty: LoggableValue                        = Deferred(key, value, loggable, multiline = true)
+    override def withKey(updatedKey: ValueKey): LoggableValue = Deferred(updatedKey, value, loggable, prettyStyle)
+    override def pretty(style: PrettyStyle): LoggableValue    = Deferred(key, value, loggable, Some(style))
 
   def normalizeKeys(values: Seq[LoggableValue])(using cfg: LoggableEncodingConfig): Seq[LoggableValue] =
     def formatted(value: LoggableValue): String = cfg.keyNameStyle.format(value.key.value)
