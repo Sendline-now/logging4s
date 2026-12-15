@@ -351,6 +351,32 @@ separators — are escaped when values are rendered into the message text (`\n`,
 cause's message, which often carries user input. A value can therefore never forge a second line in a plain-text log.
 The structured JSON channel was already safe; your own static message text is left as written.
 
+### Multi-line values
+
+A large value, such as the configuration at startup, is hard to read on one line. `pretty` lays it out below the
+message line:
+
+```scala
+log.info("config loaded", config.asLogValue("config").pretty, replicas.asLogValue("replicas"))
+```
+
+```
+12:00:00.000 INFO  Main - config loaded: replicas -> (3)
+config: {
+  "name": "merger",
+  "db": {
+    "uri": "mongodb://host/db",
+    "password": "***"
+  }
+}
+```
+
+The text is the value's own JSON from its `Loggable`, indented, so masks apply and any JSON library will do. Only the
+message text changes: the structured `config` field stays an object, and a JSON encoder still writes the record as one
+line, with the line breaks of the message escaped. With `includeValuesInMessage = false` a JSON record's message has no
+values, the pretty ones included. Line breaks inside the value stay escaped, so it still cannot forge a line. A collector
+that reads plain text line by line will split the block, so keep it for the odd large value.
+
 ### Fiber-local context
 
 `withContext` attaches values to one logger. To attach them to everything logged *while an effect runs* — a request

@@ -122,6 +122,14 @@ trait BackendConformance extends AnyWordSpec, Matchers:
 
       record.message shouldEqual "payment failed: class=java.lang.RuntimeException, message=boom, n -> (1)"
 
+    "lay a pretty value out below the message line and leave its field as it was" in:
+      val record = capture(s"$backendName-conformance-pretty") { logging =>
+        logging.info("config loaded", List(1, 2).asLogValue("ports").pretty, 3.asLogValue("n"))
+      }
+
+      record.message shouldEqual "config loaded: n -> (3)\nports: [\n  1,\n  2\n]"
+      record("ports") shouldEqual Some("[1,2]")
+
     "keep the record and the effect when a value fails to render, showing the failure in its place" in:
       val broken = Loggable.make[Int]("broken")(_ => throw new IllegalStateException("bad codec"), _ => throw new IllegalStateException("bad codec"))
       var result = Try(())

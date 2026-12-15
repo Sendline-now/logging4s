@@ -70,5 +70,5 @@ object JsonRecord:
 
   private def unquote(raw: String): String =
     if raw.length >= 2 && raw.startsWith("\"") && raw.endsWith("\"")
-    then raw.substring(1, raw.length - 1).replace("\\\"", "\"").replace("\\\\", "\\")
+    then StringContext.processEscapes(raw.substring(1, raw.length - 1))
     else raw

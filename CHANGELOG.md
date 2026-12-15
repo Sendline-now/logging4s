@@ -11,7 +11,12 @@ This file starts at `1.0.1`. The `0.x` releases came before it and are listed on
 
 ## Unreleased
 
-Binary compatible with `7.0.0`, checked by MiMa. The API and the rendered output are unchanged.
+Binary compatible with `7.0.0`, checked by MiMa. What existing calls render is unchanged.
+
+### Added
+
+- `pretty` on a `LoggableValue`: `log.info("config loaded", config.asLogValue("config").pretty)` lays the value out as
+  indented JSON below the message line. The structured field is the same as without it.
 
 ### Changed
 
