@@ -371,7 +371,17 @@ config: {
 }
 ```
 
-The text is the value's own JSON from its `Loggable`, indented, so masks apply and any JSON library will do. Only the
+`config.pretty(PrettyStyle.Yaml)`, with `PrettyStyle` from `logging4s.core.config`, writes YAML instead:
+
+```
+config:
+  name: merger
+  db:
+    uri: mongodb://host/db
+    password: "***"
+```
+
+The text is built from the value's own JSON, as its `Loggable` renders it, so masks apply and any JSON library will do. Only the
 message text changes: the structured `config` field stays an object, and a JSON encoder still writes the record as one
 line, with the line breaks of the message escaped. With `includeValuesInMessage = false` a JSON record's message has no
 values, the pretty ones included. Line breaks inside the value stay escaped, so it still cannot forge a line. A collector

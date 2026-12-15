@@ -6,7 +6,11 @@ private[core] object PrettyJson:
 
   private val Indent = 2
 
-  def write(sb: java.lang.StringBuilder, json: String): Unit =
+  def write(sb: java.lang.StringBuilder, key: String, json: String): Unit =
+    sb.append(LogMessage.sanitize(key)).append(": "): Unit
+    write(sb, json)
+
+  private def write(sb: java.lang.StringBuilder, json: String): Unit =
     var depth = 0
     var index = 0
 

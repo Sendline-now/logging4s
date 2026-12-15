@@ -5,7 +5,7 @@ import scala.util.Try
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers
 
-import logging4s.core.config.LoggableEncodingConfig
+import logging4s.core.config.{LoggableEncodingConfig, PrettyStyle}
 import logging4s.core.deriving.MaskMode
 import logging4s.core.syntax.all.*
 import logging4s.core.testing.RecordingLogging
@@ -16,6 +16,9 @@ class PrettyValueSpec extends AnyWordSpec, Matchers:
 
   private def block(json: String): String =
     LogMessage.render("m", None, Seq(LoggableValue(ValueKey("v"), PlainString("p"), JsonString(json)).pretty))
+
+  private def yaml(json: String): String =
+    LogMessage.render("m", None, Seq(LoggableValue(ValueKey("v"), PlainString("p"), JsonString(json)).pretty(PrettyStyle.Yaml))).stripPrefix("m\n")
 
   "A pretty value" must:
     "follow the message line as indented json, with its masks applied" in:
@@ -92,6 +95,51 @@ class PrettyValueSpec extends AnyWordSpec, Matchers:
 
     "print text that is not json without failing" in:
       noException should be thrownBy List("", "}", "]]", "{\"a", "\"a\\", "[1,", "oops").foreach(block)
+
+  "A value pretty in yaml" must:
+    "follow the message line as a yaml document under its key" in:
+      LogMessage.render("config loaded", None, Seq(config.pretty(PrettyStyle.Yaml), 1.asLogValue("n"))) shouldEqual
+        """config loaded: n -> (1)
+          |config:
+          |  name: merger
+          |  db:
+          |    uri: mongodb://host/db
+          |    password: "***"
+          |  topics:
+          |    - a
+          |    - b
+          |  limits: {}
+          |  retries: []""".stripMargin
+
+    "nest objects and lists inside lists" in:
+      yaml("""[{"a":1,"b":{"c":[true,null]}},[1,[2]],[],{}]""") shouldEqual
+        """v:
+          |  - a: 1
+          |    b:
+          |      c:
+          |        - true
+          |        - null
+          |  - - 1
+          |    - - 2
+          |  - []
+          |  - {}""".stripMargin
+
+    "quote a string that yaml would read as something else" in:
+      val quoted =
+        List("", "true", "No", "~", "42", "1.5", "2026-12-16", "- a", "a: b", "a #b", "a:", " a", "a ", "*a", "{a}", "a\"b", "a\\b", "a\nb")
+      val plain  = List("merger", "http://host:80/a?b=c&d#e", "/var/log", "Привет, мир", "a:b")
+
+      quoted.foreach(text => yaml(JsonString.quoted(text).value) shouldEqual s"v: ${JsonString.quoted(text).value}")
+      plain.foreach(text => yaml(JsonString.quoted(text).value) shouldEqual s"v: $text")
+
+    "not let its content or its key forge a line" in:
+      val value = Map("a\n2026 ERROR fake" -> "b\r\u2028c\u0085").asLogValue("k\nERROR").pretty(PrettyStyle.Yaml)
+
+      LogMessage.render("m", None, Seq(value)) shouldEqual
+        "m\n\"k\\nERROR\":\n  \"a\\n2026 ERROR fake\": \"b\\r\\u2028c\\u0085\""
+
+    "print text that is not json on one line" in:
+      List("", "}", "{\"a", "[1,", "oops]\n").foreach(text => yaml(text).linesIterator.size shouldEqual 1)
 
 object PrettyValueSpec:
 
