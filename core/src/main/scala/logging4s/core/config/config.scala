@@ -78,11 +78,21 @@ enum PlainTupleStyle:
   case AsScala, AsArray, Bare, Braces
 
   def render(elements: Seq[PlainString]): PlainString =
+    PlainString(elements.mkString(opening, ", ", closing))
+
+  private[core] def opening: String =
     this match
-      case AsScala => PlainString(elements.mkString("(", ", ", ")"))
-      case AsArray => PlainString(elements.mkString("[", ", ", "]"))
-      case Bare    => PlainString(elements.mkString(", "))
-      case Braces  => PlainString(elements.mkString("{", ", ", "}"))
+      case AsScala => "("
+      case AsArray => "["
+      case Bare    => ""
+      case Braces  => "{"
+
+  private[core] def closing: String =
+    this match
+      case AsScala => ")"
+      case AsArray => "]"
+      case Bare    => ""
+      case Braces  => "}"
 
 enum PlainValuesStyle:
   case Arrow, ArrowBare, Logfmt, KeyValueComma, Colon, Bracketed, Parens, CurlyMap

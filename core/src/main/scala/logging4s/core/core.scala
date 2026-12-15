@@ -30,37 +30,48 @@ object ValueKey:
 opaque type JsonString = String
 object JsonString:
   inline def apply(src: String): JsonString = src
-  def quoted(raw: String): JsonString       = s"\"${escape(raw)}\""
+
+  def quoted(raw: String): JsonString =
+    if firstEscape(raw) < 0
+    then s"\"$raw\""
+    else appendQuoted(new java.lang.StringBuilder(raw.length + 16), raw).toString
 
   val Null: JsonString = "null"
 
   private def needsEscape(c: Char): Boolean =
     c == '"' || c == '\\' || c < 0x20
 
-  private[core] def appendQuoted(sb: java.lang.StringBuilder, raw: String): java.lang.StringBuilder =
-    sb.append('"').append(escape(raw)).append('"')
-
-  private def escape(raw: String): String =
-    val n = raw.length
+  private def firstEscape(raw: String): Int =
     var i = 0
-    while i < n && !needsEscape(raw.charAt(i)) do i += 1
-    if i == n then raw
+    while i < raw.length && !needsEscape(raw.charAt(i)) do i += 1
+    if i < raw.length then i else -1
+
+  private[core] def appendQuoted(sb: java.lang.StringBuilder, raw: String): java.lang.StringBuilder =
+    val escape = firstEscape(raw)
+    sb.append('"'): Unit
+
+    if escape < 0
+    then sb.append(raw): Unit
     else
-      val sb = new java.lang.StringBuilder(n + 8)
-      sb.append(raw, 0, i)
-      while i < n do
-        val c = raw.charAt(i)
-        c match
-          case '"'  => sb.append("\\\"")
-          case '\\' => sb.append("\\\\")
-          case '\n' => sb.append("\\n")
-          case '\r' => sb.append("\\r")
-          case '\t' => sb.append("\\t")
-          case '\b' => sb.append("\\b")
-          case '\f' => sb.append("\\f")
-          case _    => if c < 0x20 then sb.append("\\u%04x".format(c.toInt)) else sb.append(c)
+      sb.append(raw, 0, escape): Unit
+      var i = escape
+      while i < raw.length do
+        appendEscaped(sb, raw.charAt(i))
         i += 1
-      sb.toString
+
+    sb.append('"')
+  end appendQuoted
+
+  private def appendEscaped(sb: java.lang.StringBuilder, c: Char): Unit =
+    c match
+      case '"'  => sb.append("\\\""): Unit
+      case '\\' => sb.append("\\\\"): Unit
+      case '\n' => sb.append("\\n"): Unit
+      case '\r' => sb.append("\\r"): Unit
+      case '\t' => sb.append("\\t"): Unit
+      case '\b' => sb.append("\\b"): Unit
+      case '\f' => sb.append("\\f"): Unit
+      case _    => if c < 0x20 then sb.append("\\u%04x".format(c.toInt)): Unit else sb.append(c): Unit
 
   def array(elements: JsonString*): JsonString = elements.mkString("[", ",", "]")
 

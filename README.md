@@ -703,8 +703,9 @@ Takeaways:
 * 6.1 allocates **38–49% fewer bytes per record** than 6.0 on every configuration: the message text and the JSON line
   are each built in one presized buffer and escaped in place, small value lists are scanned rather than hashed, and
   logback renders a value's JSON only when an encoder writes it.
-* The **encoding path matters as much as the backend**: on the same `console` backend, `fromEncoders` with a codec
-  allocates ~28% less than `derives`, which assembles both JSON and plain from `Mirror`.
+* The **encoding path mattered as much as the backend**: on the same `console` backend, `fromEncoders` with a codec
+  allocated ~28% less than `derives` on 6.1. Since then `derives` writes a value into one buffer instead of a string
+  per nested level, and for this event the two are within ~3%.
 * `Logging4sEncoder` (~643k) runs ~1.3× `LogstashEncoder` (~494k) — it builds the JSON in a single pass, straight from
   the event, with no Jackson round-trip. It allocates more per record, because it builds the line as a `String` and
   then encodes it, where `LogstashEncoder` writes through Jackson's recycled buffers.

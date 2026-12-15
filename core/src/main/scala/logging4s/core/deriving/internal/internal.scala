@@ -28,23 +28,37 @@ private def nestedNames(loggable: Loggable[?]): Option[List[String]] =
     case product: ProductLoggable[?] => product.fieldNames
     case _                           => None
 
-final class TupleLoggable[T <: Tuple](codecs: => List[Loggable[Any]], cfg: LoggableEncodingConfig) extends Loggable[T]:
+final class TupleLoggable[T <: Tuple](codecs: => List[Loggable[Any]], cfg: LoggableEncodingConfig) extends BufferedLoggable[T]:
 
   private lazy val loggables: List[Loggable[Any]] = codecs
 
-  private lazy val fieldKeys: List[String] = UniqueNames.of(loggables.map(_.key.value))
+  private lazy val quotedKeys: List[String] = UniqueNames.of(loggables.map(_.key.value)).map(JsonString.quoted(_).value)
 
   override lazy val key: ValueKey = ValueKey.combine(loggables.map(_.key)*)
 
-  override def plain(t: T): PlainString =
-    val elements = t.productIterator
-    cfg.plainTupleStyle.render(loggables.map(_.plain(elements.next())))
+  override def json(t: T): JsonString   = super.json(t)
+  override def plain(t: T): PlainString = super.plain(t)
 
-  override def json(t: T): JsonString =
-    val elements = t.productIterator
-    if cfg.jsonTupleAsArray
-    then JsonString.array(loggables.map(_.json(elements.next()))*)
-    else JsonString.obj(fieldKeys.lazyZip(loggables).map((name, l) => name -> l.json(elements.next()))*)
+  override private[logging4s] def writePlain(sb: java.lang.StringBuilder, t: T): Unit =
+    sb.append(cfg.plainTupleStyle.opening): Unit
+
+    loggables.zipWithIndex.foreach { (loggable, index) =>
+      if index > 0 then sb.append(", "): Unit
+      loggable.writePlain(sb, t.productElement(index))
+    }
+
+    sb.append(cfg.plainTupleStyle.closing): Unit
+
+  override private[logging4s] def writeJson(sb: java.lang.StringBuilder, t: T): Unit =
+    sb.append(if cfg.jsonTupleAsArray then '[' else '{'): Unit
+
+    loggables.lazyZip(quotedKeys).zipWithIndex.foreach { case ((loggable, quotedKey), index) =>
+      if index > 0 then sb.append(','): Unit
+      if !cfg.jsonTupleAsArray then sb.append(quotedKey).append(':'): Unit
+      loggable.writeJson(sb, t.productElement(index))
+    }
+
+    sb.append(if cfg.jsonTupleAsArray then ']' else '}'): Unit
 
 final class ProductLoggable[A](
     typeName: String,
@@ -53,7 +67,7 @@ final class ProductLoggable[A](
     policies: Map[String, FieldPolicy],
     cfg: LoggableEncodingConfig,
     singleton: Boolean,
-) extends Loggable[A]:
+) extends BufferedLoggable[A]:
 
   def this(
       typeName: String,
@@ -127,76 +141,97 @@ final class ProductLoggable[A](
       case MaskMode.Fixed(mask) => mask
       case _                    => RenderFailure.guarded(mode(spec.loggable.plain(value).value), _ => ProductLoggable.Concealed)
 
-  private def fieldJson(spec: FieldSpec, value: Any): String =
+  private def writeJsonField(sb: java.lang.StringBuilder, spec: FieldSpec, value: Any): Unit =
     spec.policy.mask match
-      case Some(mode) => JsonString.quoted(masked(spec, mode, value)).value
-      case None       => RenderFailure.guarded(spec.loggable.json(value), JsonString.quoted).value
+      case Some(mode) => JsonString.appendQuoted(sb, masked(spec, mode, value)): Unit
+      case None       => RenderFailure.rolledBack(sb)(spec.loggable.writeJson(sb, value), JsonString.appendQuoted(sb, _): Unit)
 
-  private def fieldPlain(spec: FieldSpec, value: Any): String =
+  private def writePlainField(sb: java.lang.StringBuilder, spec: FieldSpec, value: Any): Unit =
     spec.policy.mask match
-      case Some(mode) => masked(spec, mode, value)
-      case None       => RenderFailure.guarded(spec.loggable.plain(value), PlainString(_)).value
+      case Some(mode) => sb.append(masked(spec, mode, value)): Unit
+      case None       => RenderFailure.rolledBack(sb)(spec.loggable.writePlain(sb, value), sb.append(_): Unit)
 
-  override def json(a: A): JsonString =
-    if specs.isEmpty && singleton then JsonString.quoted(typeName)
-    else if specs.isEmpty then JsonString("{}")
+  private def splicedKeys(spec: FieldSpec, raw: String, earlier: Set[String]): Option[List[String]] =
+    if !ObjectKeys.isObject(raw)
+    then None
+    else if nestedNames(spec.loggable).isDefined
+    then Some(Nil)
+    else Some(ObjectKeys.of(raw)).filterNot(_.exists(key => (claimedKeys.contains(key) && key != spec.key) || earlier.contains(key)))
+
+  override private[logging4s] def writeJson(sb: java.lang.StringBuilder, a: A): Unit =
+    if specs.isEmpty && singleton then JsonString.appendQuoted(sb, typeName): Unit
+    else if specs.isEmpty then sb.append("{}"): Unit
     else
-      val fields = a.asInstanceOf[Product].productIterator
-      val sb     = new java.lang.StringBuilder(64 + 16 * specs.size).append('{')
-      var first  = true
+      val product = a.asInstanceOf[Product]
+      var spliced = Set.empty[String]
+      var rest    = specs
+      var index   = 0
+      var first   = true
 
-      lazy val extra = scala.collection.mutable.HashSet.empty[String]
-
-      def separate(): Unit =
+      def entry(spec: FieldSpec): java.lang.StringBuilder =
         if !first then sb.append(','): Unit
         first = false
+        sb.append(spec.quotedKey).append(':')
 
-      def spliceable(spec: FieldSpec, raw: String): Boolean =
-        ObjectKeys.isObject(raw) && (nestedNames(spec.loggable).isDefined || {
-          val keys = ObjectKeys.of(raw)
-          val free = !keys.exists(key => (claimedKeys.contains(key) && key != spec.key) || extra.contains(key))
-          if free then extra ++= keys
-          free
-        })
+      sb.append('{'): Unit
 
-      specs.foreach { spec =>
-        val value = fields.next()
+      while rest.nonEmpty do
+        val spec  = rest.head
+        val value = product.productElement(index)
 
         if visible(spec, value)
         then
-          val raw = fieldJson(spec, value)
-
-          if !spec.policy.unembedded || !spliceable(spec, raw)
+          if !spec.policy.unembedded
           then
-            separate()
-            sb.append(spec.quotedKey).append(':').append(raw): Unit
-          else if raw.length > 2
-          then
-            separate()
-            sb.append(raw, 1, raw.length - 1): Unit
-      }
+            entry(spec): Unit
+            writeJsonField(sb, spec, value)
+          else
+            val raw = RenderFailure.guarded(spec.loggable.json(value), JsonString.quoted).value
 
-      JsonString(sb.append('}').toString)
-  end json
+            splicedKeys(spec, raw, spliced) match
+              case None       => entry(spec).append(raw): Unit
+              case Some(keys) =>
+                spliced ++= keys
+                if raw.length > 2
+                then
+                  if !first then sb.append(','): Unit
+                  first = false
+                  sb.append(raw, 1, raw.length - 1): Unit
 
-  override def plain(a: A): PlainString =
+        rest = rest.tail
+        index += 1
+      end while
+
+      sb.append('}'): Unit
+  end writeJson
+
+  override private[logging4s] def writePlain(sb: java.lang.StringBuilder, a: A): Unit =
     if specs.isEmpty
-    then PlainString(typeName)
+    then sb.append(typeName): Unit
     else
-      val fields = a.asInstanceOf[Product].productIterator
-      val style  = cfg.plainValuesStyle
-      val sb     = style.open(new java.lang.StringBuilder(32 * specs.size))
-      var first  = true
+      val product = a.asInstanceOf[Product]
+      val style   = cfg.plainValuesStyle
+      var rest    = specs
+      var index   = 0
+      var first   = true
 
-      specs.foreach { spec =>
-        val v = fields.next()
-        if visible(spec, v)
+      style.open(sb): Unit
+
+      while rest.nonEmpty do
+        val spec  = rest.head
+        val value = product.productElement(index)
+
+        if visible(spec, value)
         then
-          style.field(sb, spec.key, fieldPlain(spec, v), first)
+          style.fieldWith(sb, spec.key, first)(writePlainField(_, spec, value))
           first = false
-      }
 
-      PlainString(style.close(sb).toString)
+        rest = rest.tail
+        index += 1
+      end while
+
+      style.close(sb): Unit
+  end writePlain
 
 object ProductLoggable:
   private val Concealed = "***"
@@ -207,7 +242,7 @@ final class SumLoggable[A](
     codecs: => List[Loggable[Any]],
     mirror: Mirror.SumOf[A],
     cfg: LoggableEncodingConfig,
-) extends Loggable[A]:
+) extends BufferedLoggable[A]:
 
   private lazy val variants: Vector[Loggable[Any]] = codecs.toVector
 
@@ -233,26 +268,26 @@ final class SumLoggable[A](
 
   override val key: ValueKey = ValueKey(decapitalize(typeName))
 
-  override def json(a: A): JsonString =
+  override private[logging4s] def writeJson(sb: java.lang.StringBuilder, a: A): Unit =
     val ordinal = mirror.ordinal(a)
+    val start   = sb.length
 
-    cfg.sumTypeDiscriminator match
-      case Some(field) if !nested(ordinal) =>
-        if fieldless(ordinal)
-        then JsonString(s"{${tag(field, Nil, labels(ordinal))}}")
-        else tagged(ordinal, field, variants(ordinal).json(a))
-      case _                               => variants(ordinal).json(a)
+    if !fieldless(ordinal) || cfg.sumTypeDiscriminator.isEmpty
+    then variants(ordinal).writeJson(sb, a)
+    else sb.append("{}"): Unit
 
-  private def tagged(ordinal: Int, field: String, json: JsonString): JsonString =
-    val raw = json.value
+    cfg.sumTypeDiscriminator.filterNot(_ => nested(ordinal)).foreach(field => writeTag(sb, start, field, ordinal))
 
-    if !ObjectKeys.isObject(raw)
-    then json
-    else
-      val lead = tags(ordinal).getOrElse(tag(field, ObjectKeys.of(raw), labels(ordinal)))
-      if raw.length == 2 then JsonString(s"{$lead}") else JsonString(s"{$lead,${raw.substring(1)}")
+  private def writeTag(sb: java.lang.StringBuilder, start: Int, field: String, ordinal: Int): Unit =
+    val length = sb.length - start
 
-  override def plain(a: A): PlainString = variants(mirror.ordinal(a)).plain(a)
+    if length >= 2 && sb.charAt(start) == '{' && sb.charAt(sb.length - 1) == '}'
+    then
+      val lead = tags(ordinal).getOrElse(tag(field, ObjectKeys.of(sb.substring(start)), labels(ordinal)))
+      sb.insert(start + 1, if length == 2 then lead else s"$lead,"): Unit
+
+  override private[logging4s] def writePlain(sb: java.lang.StringBuilder, a: A): Unit =
+    variants(mirror.ordinal(a)).writePlain(sb, a)
 
 final class EncodersLoggable[A](typeName: String, enc: JsonEncoder[A], plainEnc: PlainEncoder[A]) extends Loggable[A]:
   override val key: ValueKey            = ValueKey(typeName)

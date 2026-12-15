@@ -22,6 +22,9 @@ trait Loggable[A]:
 
   def isAbsent(a: A): Boolean = false
 
+  private[logging4s] def writeJson(sb: java.lang.StringBuilder, a: A): Unit  = sb.append(json(a).value): Unit
+  private[logging4s] def writePlain(sb: java.lang.StringBuilder, a: A): Unit = sb.append(plain(a).value): Unit
+
   final def rename(updatedKey: String): Loggable[A] =
     new LoggableView[A]:
       override def origin: Loggable[?]      = self
@@ -29,6 +32,9 @@ trait Loggable[A]:
       override def json(a: A): JsonString   = self.json(a)
       override def plain(a: A): PlainString = self.plain(a)
       override def isAbsent(a: A): Boolean  = self.isAbsent(a)
+
+      override private[logging4s] def writeJson(sb: java.lang.StringBuilder, a: A): Unit  = self.writeJson(sb, a)
+      override private[logging4s] def writePlain(sb: java.lang.StringBuilder, a: A): Unit = self.writePlain(sb, a)
 
   final def contramap[B](f: B => A, keyName: String = key.value): Loggable[B] =
     new LoggableView[B]:
@@ -38,6 +44,9 @@ trait Loggable[A]:
       override def plain(b: B): PlainString = self.plain(f(b))
       override def isAbsent(b: B): Boolean  = self.isAbsent(f(b))
 
+      override private[logging4s] def writeJson(sb: java.lang.StringBuilder, b: B): Unit  = self.writeJson(sb, f(b))
+      override private[logging4s] def writePlain(sb: java.lang.StringBuilder, b: B): Unit = self.writePlain(sb, f(b))
+
   final def mapPlain(f: String => String): Loggable[A] =
     new LoggableView[A]:
       override def origin: Loggable[?]      = self
@@ -45,6 +54,8 @@ trait Loggable[A]:
       override def json(a: A): JsonString   = self.json(a)
       override def plain(a: A): PlainString = PlainString(f(self.plain(a).value))
       override def isAbsent(a: A): Boolean  = self.isAbsent(a)
+
+      override private[logging4s] def writeJson(sb: java.lang.StringBuilder, a: A): Unit = self.writeJson(sb, a)
 
   final def redacted(mask: String = "***"): Loggable[A] =
     new:
@@ -54,6 +65,42 @@ trait Loggable[A]:
 
 private[core] trait LoggableView[A] extends Loggable[A]:
   def origin: Loggable[?]
+
+private[logging4s] trait BufferedLoggable[A] extends Loggable[A]:
+  override private[logging4s] def writeJson(sb: java.lang.StringBuilder, a: A): Unit
+  override private[logging4s] def writePlain(sb: java.lang.StringBuilder, a: A): Unit
+
+  private var lastLength: Int = 64
+
+  override def json(a: A): JsonString   = JsonString(rendered(writeJson(_, a)))
+  override def plain(a: A): PlainString = PlainString(rendered(writePlain(_, a)))
+
+  private inline def rendered(inline write: java.lang.StringBuilder => Unit): String =
+    val sb = new java.lang.StringBuilder(lastLength + lastLength / 8)
+    write(sb)
+    lastLength = math.min(sb.length, BufferedLoggable.MaxExpectedLength)
+    sb.toString
+
+private object BufferedLoggable:
+  val MaxExpectedLength = 4096
+
+private[core] final class ElementsLoggable[C, T](element: Loggable[T], elements: C => Iterable[T]) extends BufferedLoggable[C]:
+  override val key: ValueKey = element.key.pluralized
+
+  override private[logging4s] def writeJson(sb: java.lang.StringBuilder, a: C): Unit  = write(sb, a)(element.writeJson)
+  override private[logging4s] def writePlain(sb: java.lang.StringBuilder, a: C): Unit = write(sb, a)(element.writePlain)
+
+  private inline def write(sb: java.lang.StringBuilder, a: C)(inline append: (java.lang.StringBuilder, T) => Unit): Unit =
+    val values = elements(a).iterator
+    var first  = true
+    sb.append('['): Unit
+
+    while values.hasNext do
+      if !first then sb.append(','): Unit
+      append(sb, values.next())
+      first = false
+
+    sb.append(']'): Unit
 
 object Loggable extends LoggableMidPriority:
   inline def apply[A](using instance: Loggable[A]): Loggable[A] = instance
@@ -82,34 +129,47 @@ object Loggable extends LoggableMidPriority:
       override def json(a: A): JsonString   = encode(a)
       override def plain(a: A): PlainString = show(a)
 
-  private def fromAnyVal[A <: AnyVal](keyName: String): Loggable[A] = new:
+  private def fromAnyVal[A <: AnyVal](keyName: String)(append: (java.lang.StringBuilder, A) => Any): Loggable[A] = new:
     override val key: ValueKey            = ValueKey(keyName)
     override def json(a: A): JsonString   = JsonString(a.toString)
     override def plain(a: A): PlainString = PlainString(a.toString)
+
+    override private[logging4s] def writeJson(sb: java.lang.StringBuilder, a: A): Unit  = append(sb, a): Unit
+    override private[logging4s] def writePlain(sb: java.lang.StringBuilder, a: A): Unit = append(sb, a): Unit
 
   given LoggableString: Loggable[String] = new:
     override val key: ValueKey                 = ValueKey("string")
     override def plain(a: String): PlainString = PlainString(a)
     override def json(a: String): JsonString   = JsonString.quoted(a)
 
+    override private[logging4s] def writeJson(sb: java.lang.StringBuilder, a: String): Unit = JsonString.appendQuoted(sb, a): Unit
+
   given LoggableByte: Loggable[Byte]   = LoggableInt.contramap(_.toInt, "byte")
   given LoggableShort: Loggable[Short] = LoggableInt.contramap(_.toInt, "short")
 
   given LoggableChar: Loggable[Char] = LoggableString.contramap(_.toString, "char")
 
-  given LoggableBoolean: Loggable[Boolean] = fromAnyVal("boolean")
-  given LoggableInt: Loggable[Int]         = fromAnyVal("int")
-  given LoggableLong: Loggable[Long]       = fromAnyVal("long")
+  given LoggableBoolean: Loggable[Boolean] = fromAnyVal("boolean")(_.append(_))
+  given LoggableInt: Loggable[Int]         = fromAnyVal("int")(_.append(_))
+  given LoggableLong: Loggable[Long]       = fromAnyVal("long")(_.append(_))
 
   given LoggableFloat: Loggable[Float] = new:
     override val key: ValueKey                = ValueKey("float")
     override def plain(a: Float): PlainString = PlainString(a.toString)
     override def json(a: Float): JsonString   = if a.isFinite then JsonString(a.toString) else JsonString.Null
 
+    override private[logging4s] def writePlain(sb: java.lang.StringBuilder, a: Float): Unit = sb.append(a): Unit
+    override private[logging4s] def writeJson(sb: java.lang.StringBuilder, a: Float): Unit  =
+      if a.isFinite then sb.append(a): Unit else sb.append(JsonString.Null.value): Unit
+
   given LoggableDouble: Loggable[Double] = new:
     override val key: ValueKey                 = ValueKey("double")
     override def plain(a: Double): PlainString = PlainString(a.toString)
     override def json(a: Double): JsonString   = if a.isFinite then JsonString(a.toString) else JsonString.Null
+
+    override private[logging4s] def writePlain(sb: java.lang.StringBuilder, a: Double): Unit = sb.append(a): Unit
+    override private[logging4s] def writeJson(sb: java.lang.StringBuilder, a: Double): Unit  =
+      if a.isFinite then sb.append(a): Unit else sb.append(JsonString.Null.value): Unit
 
   given LoggableBigDecimal: Loggable[BigDecimal] = new:
     override val key: ValueKey                     = ValueKey("bigdecimal")
@@ -123,20 +183,11 @@ object Loggable extends LoggableMidPriority:
 
   given LoggableUUID: Loggable[UUID] = LoggableString.contramap(_.toString, "uuid")
 
-  given LoggableInstant: Loggable[Instant] = new:
-    override val key: ValueKey                  = ValueKey("time")
-    override def plain(a: Instant): PlainString = PlainString(a.toString)
-    override def json(a: Instant): JsonString   = JsonString.quoted(a.toString)
+  given LoggableInstant: Loggable[Instant] = LoggableString.contramap(_.toString, "time")
 
-  given LoggableLocalDateTime: Loggable[LocalDateTime] = new:
-    override val key: ValueKey                        = ValueKey("time")
-    override def plain(a: LocalDateTime): PlainString = PlainString(a.toString)
-    override def json(a: LocalDateTime): JsonString   = JsonString.quoted(a.toString)
+  given LoggableLocalDateTime: Loggable[LocalDateTime] = LoggableString.contramap(_.toString, "time")
 
-  given LoggableZonedDateTime: Loggable[ZonedDateTime] = new:
-    override val key: ValueKey                        = ValueKey("time")
-    override def plain(a: ZonedDateTime): PlainString = PlainString(a.toString)
-    override def json(a: ZonedDateTime): JsonString   = JsonString.quoted(a.toString)
+  given LoggableZonedDateTime: Loggable[ZonedDateTime] = LoggableString.contramap(_.toString, "time")
 
   given LoggableLocalDate: Loggable[LocalDate] = LoggableString.contramap(_.toString, "date")
 
@@ -198,6 +249,12 @@ object Loggable extends LoggableMidPriority:
       override def json(t: Option[T]): JsonString   = t.fold(JsonString.Null)(L.json)
       override def isAbsent(t: Option[T]): Boolean  = t.forall(L.isAbsent)
 
+      override private[logging4s] def writeJson(sb: java.lang.StringBuilder, t: Option[T]): Unit =
+        if t.isEmpty then sb.append(JsonString.Null.value): Unit else L.writeJson(sb, t.get)
+
+      override private[logging4s] def writePlain(sb: java.lang.StringBuilder, t: Option[T]): Unit =
+        if t.nonEmpty then L.writePlain(sb, t.get)
+
   given LoggableNone: Loggable[None.type] =
     new:
       override val key: ValueKey                    = ValueKey("none")
@@ -210,6 +267,12 @@ object Loggable extends LoggableMidPriority:
       override val key: ValueKey                       = ValueKey.combine(AL.key, BL.key)
       override def plain(e: Either[A, B]): PlainString = e.fold(AL.plain, BL.plain)
       override def json(e: Either[A, B]): JsonString   = e.fold(AL.json, BL.json)
+
+      override private[logging4s] def writeJson(sb: java.lang.StringBuilder, e: Either[A, B]): Unit =
+        e.fold(AL.writeJson(sb, _), BL.writeJson(sb, _))
+
+      override private[logging4s] def writePlain(sb: java.lang.StringBuilder, e: Either[A, B]): Unit =
+        e.fold(AL.writePlain(sb, _), BL.writePlain(sb, _))
 
   given LoggableTry: [A] => (L: Loggable[A]) => Loggable[Try[A]] =
     LoggableEither(using anyThrowable, L).contramap(_.toEither)
@@ -237,16 +300,10 @@ object Loggable extends LoggableMidPriority:
     macros.deriveNamedTuple[N, V]
 
   given LoggableList: [T] => (L: Loggable[T]) => Loggable[List[T]] =
-    new:
-      override val key: ValueKey                  = L.key.pluralized
-      override def plain(a: List[T]): PlainString = PlainString.array(a.map(L.plain)*)
-      override def json(a: List[T]): JsonString   = JsonString.array(a.map(L.json)*)
+    ElementsLoggable(L, identity)
 
   given LoggableVector: [T] => (L: Loggable[T]) => Loggable[Vector[T]] =
-    new:
-      override val key: ValueKey                    = L.key.pluralized
-      override def plain(a: Vector[T]): PlainString = PlainString.array(a.map(L.plain)*)
-      override def json(a: Vector[T]): JsonString   = JsonString.array(a.map(L.json)*)
+    ElementsLoggable(L, identity)
 
   given LoggableSet: [T] => (L: Loggable[T]) => Loggable[Set[T]] =
     new:
@@ -255,21 +312,13 @@ object Loggable extends LoggableMidPriority:
       override def json(a: Set[T]): JsonString   = JsonString.array(a.toSeq.map(L.json).sortBy(_.value)*)
 
   given LoggableArray: [T] => (L: Loggable[T]) => Loggable[Array[T]] =
-    new:
-      override val key: ValueKey                   = L.key.pluralized
-      override def plain(a: Array[T]): PlainString = PlainString.array(a.toSeq.map(L.plain)*)
-      override def json(a: Array[T]): JsonString   = JsonString.array(a.toSeq.map(L.json)*)
+    ElementsLoggable(L, array => array)
 
   given LoggableMap: [K, V] => (KL: Loggable[K], VL: Loggable[V], cfg: LoggableEncodingConfig) => Loggable[Map[K, V]] =
-    new:
-      private val entry: Loggable[(K, V)] = Loggable[(K, V)]
+    new BufferedLoggable[Map[K, V]]:
+      private val entries: Loggable[Map[K, V]] = ElementsLoggable(Loggable[(K, V)], identity)
 
-      override val key: ValueKey = entry.key.pluralized
-
-      override def plain(a: Map[K, V]): PlainString =
-        if cfg.mapAsObject
-        then PlainString(cfg.plainValuesStyle.renderFields(a.toSeq.map((k, v) => KL.plain(k).value -> VL.plain(v).value)))
-        else PlainString.array(a.toSeq.map(entry.plain)*)
+      override val key: ValueKey = entries.key
 
       private def objectKey(k: K): String =
         val encoded = KL.json(k).value
@@ -278,14 +327,41 @@ object Loggable extends LoggableMidPriority:
         then encoded
         else JsonString.quoted(encoded).value
 
-      override def json(a: Map[K, V]): JsonString =
+      override private[logging4s] def writeJson(sb: java.lang.StringBuilder, a: Map[K, V]): Unit =
         if !cfg.mapAsObject
-        then JsonString.array(a.toSeq.map(entry.json)*)
-        else if a.sizeIs <= 1
-        then JsonString(a.iterator.map((k, v) => s"${objectKey(k)}:${VL.json(v).value}").mkString("{", ",", "}"))
+        then entries.writeJson(sb, a)
         else
-          val keys = UniqueNames(suffixed = (quoted, index) => s"${quoted.dropRight(1)}_$index\"")
-          JsonString(a.iterator.map((k, v) => s"${keys.settle(objectKey(k))}:${VL.json(v).value}").mkString("{", ",", "}"))
+          lazy val keys = UniqueNames(suffixed = (quoted, index) => s"${quoted.dropRight(1)}_$index\"")
+          val single    = a.sizeIs <= 1
+          var first     = true
+          sb.append('{'): Unit
+
+          a.foreach { (k, v) =>
+            if !first then sb.append(','): Unit
+            sb.append(if single then objectKey(k) else keys.settle(objectKey(k))).append(':'): Unit
+            VL.writeJson(sb, v)
+            first = false
+          }
+
+          sb.append('}'): Unit
+      end writeJson
+
+      override private[logging4s] def writePlain(sb: java.lang.StringBuilder, a: Map[K, V]): Unit =
+        if !cfg.mapAsObject
+        then entries.writePlain(sb, a)
+        else
+          val style = cfg.plainValuesStyle
+          var first = true
+          style.open(sb): Unit
+
+          a.foreach { (k, v) =>
+            style.fieldWith(sb, KL.plain(k).value, first)(VL.writePlain(_, v))
+            first = false
+          }
+
+          style.close(sb): Unit
+      end writePlain
+  end LoggableMap
 
 private[core] trait LoggableMidPriority extends LoggableLowPriority:
 
@@ -297,10 +373,7 @@ private[core] trait LoggableMidPriority extends LoggableLowPriority:
   given LoggableZoneId: Loggable[ZoneId] = Loggable.LoggableString.contramap(_.getId, "zone")
 
   given LoggableSeq: [T] => (L: Loggable[T]) => Loggable[Seq[T]] =
-    new:
-      override val key: ValueKey                 = L.key.pluralized
-      override def plain(a: Seq[T]): PlainString = PlainString.array(a.map(L.plain)*)
-      override def json(a: Seq[T]): JsonString   = JsonString.array(a.map(L.json)*)
+    ElementsLoggable(L, identity)
 
   given LoggableSome: [T] => (L: Loggable[Option[T]]) => Loggable[Some[T]] = L.contramap(identity)
 
@@ -316,7 +389,4 @@ private[core] trait LoggableLowPriority:
     container(L, ev)
 
   private def container[T, C[*]](L: Loggable[T], iterable: C[T] => Iterable[T]): Loggable[C[T]] =
-    new:
-      override val key: ValueKey               = L.key.pluralized
-      override def plain(a: C[T]): PlainString = PlainString.array(iterable(a).toSeq.map(L.plain)*)
-      override def json(a: C[T]): JsonString   = JsonString.array(iterable(a).toSeq.map(L.json)*)
+    ElementsLoggable(L, iterable)
