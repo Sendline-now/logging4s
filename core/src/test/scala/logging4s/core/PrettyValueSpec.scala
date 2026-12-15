@@ -1,11 +1,14 @@
 package logging4s.core
 
+import scala.util.Try
+
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers
 
 import logging4s.core.config.LoggableEncodingConfig
 import logging4s.core.deriving.MaskMode
 import logging4s.core.syntax.all.*
+import logging4s.core.testing.RecordingLogging
 
 class PrettyValueSpec extends AnyWordSpec, Matchers:
 
@@ -37,6 +40,24 @@ class PrettyValueSpec extends AnyWordSpec, Matchers:
 
       LogMessage.render("m", Some(RuntimeException("boom")), values) shouldEqual
         "m: class=java.lang.RuntimeException, message=boom, attempt -> (1), total -> (2)\nids: [\n  1\n]"
+
+    "come straight from the value, under the key of its type" in:
+      LogMessage.render("m", None, Seq(config.pretty)) shouldEqual LogMessage.render("m", None, Seq(config.asLogValue.pretty))
+      config.pretty.key.value shouldEqual "config"
+
+    "follow the one before it, each under its own key" in:
+      val record = LogRecord.prepare(Nil, Seq(List(1).pretty, 5.asLogValue("n"), List(2).pretty), Position("A.scala", 1))
+
+      LogMessage.render("m", None, record.values) shouldEqual "m: n -> (5)\nints: [\n  1\n]\nints_2: [\n  2\n]"
+
+    "come from an interpolated value too" in:
+      val recording      = RecordingLogging[Try]()
+      given Logging[Try] = recording
+
+      info"config loaded ${config.pretty}".get
+
+      recording.recorded.map(event => LogMessage.render(event.message, None, event.values)) shouldEqual
+        Seq(LogMessage.render("config loaded", None, Seq(config.pretty)))
 
     "keep its json and its one-line plain form" in:
       val value = config.asLogValue("config")

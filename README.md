@@ -332,7 +332,7 @@ as the per-level methods and the same static-message check:
 log.log(if attempt > 3 then Level.Warn else Level.Debug, "retrying", attempt.asLogValue("attempt"))
 ```
 
-Value-building helpers (`asLogValue`, `mapPlain`, `withKey`) are in `logging4s.core.syntax.loggable.*`;
+Value-building helpers (`asLogValue`, `pretty`, `mapPlain`, `withKey`) are in `logging4s.core.syntax.loggable.*`;
 `logging4s.core.syntax.all.*` brings both. `asLogValue(key)` renders through the type's `Loggable`; `withKey(key)` is
 for a type that has codecs but no `Loggable` — it builds one from the `JsonEncoder` and `PlainEncoder` on each call, so
 for a type you log often, `given Loggable[A] = Loggable.fromEncoders` and `asLogValue` is the better pair.
@@ -354,10 +354,10 @@ The structured JSON channel was already safe; your own static message text is le
 ### Multi-line values
 
 A large value, such as the configuration at startup, is hard to read on one line. `pretty` lays it out below the
-message line:
+message line, under the key of its type; `config.asLogValue("merger").pretty` picks another key:
 
 ```scala
-log.info("config loaded", config.asLogValue("config").pretty, replicas.asLogValue("replicas"))
+log.info("config loaded", config.pretty, replicas.asLogValue("replicas"))
 ```
 
 ```

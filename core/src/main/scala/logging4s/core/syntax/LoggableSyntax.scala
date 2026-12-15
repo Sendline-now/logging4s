@@ -8,6 +8,7 @@ trait LoggableSyntax:
   extension [A](a: A)(using L: Loggable[A])
     def asLogValue: LoggableValue                    = LoggableValue.deferred(L.key, a, L)
     def asLogValue(key: String): LoggableValue       = LoggableValue.deferred(ValueKey(key), a, L)
+    def pretty: LoggableValue                        = LoggableValue.deferred(L.key, a, L).pretty
     def mapPlain(f: String => String): LoggableValue = LoggableValue.deferred(L.key, a, L.mapPlain(f))
 
   extension [A](a: A)(using JE: JsonEncoder[A], PE: PlainEncoder[A])
