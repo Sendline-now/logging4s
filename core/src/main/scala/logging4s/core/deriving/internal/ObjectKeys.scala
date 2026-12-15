@@ -1,6 +1,6 @@
 package logging4s.core.deriving.internal
 
-private[internal] object ObjectKeys:
+private[core] object ObjectKeys:
 
   def isObject(json: String): Boolean =
     json.length >= 2 && json.charAt(0) == '{' && json.charAt(json.length - 1) == '}'

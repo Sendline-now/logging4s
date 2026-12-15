@@ -43,6 +43,20 @@ object LogMessage:
     renderAll(message, cause, if cfg.includeValuesInMessage then values else Nil)
 
   def renderAll(message: String, cause: Option[Throwable], values: Seq[LoggableValue])(using cfg: LoggableEncodingConfig): String =
+    if !values.exists(_.multiline)
+    then renderLine(message, cause, values)
+    else
+      val (blocks, inline) = values.partition(_.multiline)
+      val sb               = new java.lang.StringBuilder(renderLine(message, cause, inline))
+
+      blocks.foreach { value =>
+        sb.append('\n').append(sanitize(value.key.value)).append(": "): Unit
+        PrettyJson.write(sb, value.json.value)
+      }
+
+      sb.toString
+
+  private def renderLine(message: String, cause: Option[Throwable], values: Seq[LoggableValue])(using cfg: LoggableEncodingConfig): String =
     if cause.isEmpty && values.isEmpty then message
     else
       val sb = new java.lang.StringBuilder(message.length + 64 + 48 * values.size).append(message).append(": ")
