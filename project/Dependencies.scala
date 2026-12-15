@@ -11,13 +11,13 @@ object Dependencies {
     val slf4j           = "2.0.20"
     val typesafeConfig  = "1.4.10"
     val jackson         = "3.3.0"
-    val jacksonDatabind = "2.23.0"
+    val jacksonDatabind = "2.23.1"
 
     val cats              = "2.13.0"
     val catsEffect        = "3.7.1"
     val catsEffectTesting = "1.8.0"
 
-    val zio        = "2.1.27"
+    val zio        = "2.1.28"
     val zioPrelude = "1.0.0-RC49"
 
     val kyo = "1.0.0-RC7"
