@@ -351,7 +351,9 @@ lazy val examples = project
   )
   .dependsOn(
     zio,
+    kyo,
     cats,
+    rapid,
     circe,
     logback,
     console,
