@@ -43,8 +43,9 @@ sbt "logback/testOnly logging4s.logback.Logging4sEncoderSpec"
 | `backend/console` | standalone stdout/stderr `LoggingFactory` — no third-party logging framework underneath |
 | `runtime/cats`, `runtime/zio`, `runtime/kyo`, `runtime/rapid` | `given Delay[F]` per effect runtime |
 | `json/circe`, `json/jsoniter`, `json/play`, `json/spray`, `json/json4s`, `json/argonaut`, `json/borer`, `json/upickle`, `json/weepickle`, `json/fabric`, `json/zio` | `given JsonEncoder[A]` bridged from each library's own codec typeclass |
-| `examples` | runnable end-to-end examples on logback and console, with cats-effect and ZIO; CI runs each one and checks a line of its output |
-| `benchmarks` | JMH benchmarks comparing derivation paths and backend encoders (see the README's Benchmarks section) |
+| `examples` | runnable end-to-end examples on logback and console, with cats-effect and ZIO; CI runs each one and checks a line of its output. `ReadmeSnippets.scala` compiles the code shown in the documentation |
+| `docs` | the topic guides the README links to |
+| `benchmarks` | JMH benchmarks comparing derivation paths and backend encoders (results in [BENCHMARKS.md](BENCHMARKS.md)) |
 
 ## Adding a new backend
 
@@ -98,8 +99,26 @@ non-obvious — well-named identifiers should carry the *what*.
 
 ## Documentation
 
-`README.md` is the documentation. The site at [oss.sendline.now/logging4s](https://oss.sendline.now/logging4s/) is
-built in its own repository from this README and the documents it links, shared with the other Sendline libraries, so
+The documentation has three layers:
+
+| Where | What goes there |
+| --- | --- |
+| [README.md](README.md) | the landing page: what the library is, the quick start, a short tour, the module table and links. Keep it short |
+| [docs/](docs/README.md) | one guide per topic, with an index in `docs/README.md`. Every behaviour, limit and default a user can meet is documented here |
+| [DESIGN.md](DESIGN.md), [COMPATIBILITY.md](COMPATIBILITY.md), [BENCHMARKS.md](BENCHMARKS.md), [CHANGELOG.md](CHANGELOG.md) | the reasons behind the API, the policy and migration guides, the measurements and the history |
+
+A new feature gets its reference text in the guide for its topic, and a place in the README only if a first-time reader
+needs it. A guide starts with a working example, then lists the details, and links back to the README at the top.
+
+The documents are checked in two ways:
+
+- `ReadmeSnippets.scala` in `examples` repeats their Scala code so that it compiles, in one object per document.
+- `ReadmeReferencesSpec` in `core` reads the documents themselves. It checks that every `Object.member` they name exists
+  in the source that defines it, and that every link to a file or a heading in this repository leads somewhere. A new
+  object named in the documentation needs a line in its map.
+
+The site at [oss.sendline.now/logging4s](https://oss.sendline.now/logging4s/) is
+built in its own repository from these documents, shared with the other Sendline libraries, so
 a change to the docs here is what the site picks up.
 
 ## Releasing
@@ -111,7 +130,7 @@ release itself (`publishSigned`, then `sonaRelease`). The second is a relocation
 releases left there, so empty it before each deployment. No later release publishes under `org.logging4s`.
 
 Each release adds a section at the top of [CHANGELOG.md](CHANGELOG.md), in the same commit as the version bump,
-and sets the new version in the README's install snippets. CI fails when the two differ.
+and sets the new version in the install snippets of `README.md` and `docs/`. CI fails when they differ.
 
 ## Opening a pull request
 

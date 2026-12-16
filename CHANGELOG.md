@@ -3,7 +3,7 @@
 [← back to the README](README.md)
 
 Notable changes per release. How to move between versions is in [COMPATIBILITY.md](COMPATIBILITY.md); what is checked
-for binary compatibility is in the README's [Compatibility](README.md#compatibility) section.
+for binary compatibility is in its [policy](COMPATIBILITY.md#the-policy).
 
 This file starts at `1.0.1`. The `0.x` releases came before it and are listed only on
 [GitHub](https://github.com/Sendline-now/logging4s/releases). Up to `7.0.0` the organization was `org.logging4s`; from

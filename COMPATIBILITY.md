@@ -2,9 +2,37 @@
 
 [← back to the README](README.md)
 
-What changes between versions and how to move. Which Scala and JDK versions the artifacts need, and what MiMa checks,
-is in the README's [Compatibility](README.md#compatibility) section; the full list of changes per release is in
-[CHANGELOG.md](CHANGELOG.md).
+What a version number promises, which Scala and JDK the artifacts need, and how to move between versions. The full list
+of changes per release is in [CHANGELOG.md](CHANGELOG.md).
+
+## The policy
+
+Within a major version, binary compatibility is checked by [MiMa](https://github.com/lightbend/mima) on every build, and
+`versionScheme := "semver-spec"` tells build tools what the artifacts promise.
+
+`logging4s-kyo` depends on a kyo release candidate, `1.0.0-RC7`. Until kyo reaches `1.0.0`, that module sits outside
+the promise.
+
+## Scala and Java
+
+Every module is built on the `3.9 LTS` release. The TASTy format of Scala 3 is backward but not forward compatible, so
+no release from 4.0 on can be used from a `3.3 LTS` project. `3.0.x` is the line to stay on until your application
+moves to `3.9`. In 3.x `logging4s-kyo` and `logging4s-rapid` needed a newer Scala than the rest; since 4.0 all modules
+share one.
+
+Every artifact is compiled with `-release 17`, so it runs on JDK 17 or newer, and the compiler checks each call against
+the JDK 17 API and not against the JDK that built it. `logging4s-kyo` needs **JDK 25**, also to compile your code: kyo's
+`Frame` macro runs inside the compiler, and its class files target Java 25.
+
+## Advisories in old Jackson versions
+
+`play-json`, `weepickle` and `fabric` bring old Jackson versions with published advisories into their modules.
+`logging4s` only writes JSON and does not force a newer one: `jackson-module-scala`, which Play applications use, refuses
+to start next to a `jackson-databind` of another minor version. If your application can take it, raise it there:
+
+```scala
+dependencyOverrides += "com.fasterxml.jackson.core" % "jackson-databind" % "2.23.1"
+```
 
 ## From 7.0 to 7.1
 
@@ -78,7 +106,7 @@ already did. `List` and `Vector` passed directly now compile, where 6.0 found tw
 
 **2. An interpolated selection keys by its path.** `info"… ${user.id}"` logged under `id`; it is now `user_id`, and
 `${items.size}` is `items_size`. A service selector (`.get`, `.head`, `._1`) and any other expression keep the
-value's `Loggable` key — see the [interpolator](README.md#logging) table.
+value's `Loggable` key — see the [interpolator](docs/logging.md#the-interpolator) table.
 
 **3. A case class without fields renders as `{}`**, not as its name; a `case object` keeps its name. Under
 `sumTypeDiscriminator`, a variant without fields renders as `{"type":"Pending"}` rather than `"Pending"`, so the field
@@ -110,10 +138,10 @@ key-value pair as the string `"null"`.
 - **No `implicitConversions` import** at call sites — `LoggableValue` is an `into` target.
 - **Fiber-local context for more effects** — `IOLocalContext.lifted[F]` / `lift[F](local)` for any `F` with `LiftIO`
   and `MonadCancelThrow`, and `LocalContext` for every `ZIO[R, E, *]` and kyo `A < S`; see
-  [Fiber-local context](README.md#fiber-local-context).
+  [Context](docs/context.md#on-an-effect).
 - **More standard instances** — `Year`, `YearMonth`, `MonthDay`, `Month`, `DayOfWeek`, `Period`, `ZoneId`,
   `ZoneOffset`, `java.util.Date`, `Duration`, `URI`, `URL`, `InetAddress`, `Path`, `Locale`, `Currency` and `Try`; see
-  the [default keys](README.md#configuration).
+  the [default keys](docs/loggable.md#built-in-types-and-their-keys).
 - **`fromEncoders` always compiles** with a codec, falling back to the codec's JSON for `plain` when the type cannot be
   derived.
 - **`Logging4sEncoder` is configurable** — field names and `includeThread` / `includeMdc` / `includeKeyValuePairs`
@@ -121,7 +149,7 @@ key-value pair as the string `"null"`.
 - **`RecordedEvent.jsonOf` / `plainOf`** read a recorded value in either form; `valueOf` stays the JSON form, so a
   string comes back quoted (`Some("\"svc\"")`).
 - **`Logging.emitWith`** for a backend that merges an ambient context into the record itself.
-- **38–49% fewer bytes per record** on every backend; see [Benchmarks](README.md#benchmarks).
+- **38–49% fewer bytes per record** on every backend; see [Benchmarks](BENCHMARKS.md#backends).
 
 ## From 5.x to 6.0
 
@@ -170,7 +198,7 @@ built on `IOLocal`.
 ## New in 6.0 (optional — pick these up while you're here)
 
 - **Fiber-local context** — `Logging.contextual` plus `IOLocal` / `FiberRef` / kyo `Local` scoping; see
-  [Fiber-local context](README.md#fiber-local-context) and the runnable
+  [Context](docs/context.md#on-an-effect) and the runnable
   [`ContextualLoggingExample`](examples/src/main/scala/logging4s/examples/ContextualLoggingExample.scala), where two
   parallel requests keep their own `request_id`.
 - **`log(level, …)`** for a level chosen at runtime.
@@ -258,9 +286,9 @@ programmatically — HOCON configuration is unchanged apart from gaining `off`:
 ## New in 5.0 (optional — pick these up while you're here)
 
 - **Named tuples render as objects** keyed by their field names, with no arity limit — see
-  [Named tuples](README.md#named-tuples). There is a runnable
+  [Named tuples](docs/loggable.md#named-tuples). There is a runnable
   [`NamedTupleExample`](examples/src/main/scala/logging4s/examples/NamedTupleExample.scala).
-- **`off` as a console threshold**, at the root or per logger — see [the console section](README.md#standalone-console).
+- **`off` as a console threshold**, at the root or per logger — see [the console section](docs/backends.md#the-console).
 - **`includeValuesInMessage = false`** keeps the message as bare static text and renders values only into the
   structured channel, halving the per-event rendering work for structured pipelines. The console's *plain* format
   ignores the setting, since it has nowhere else to put the values.
