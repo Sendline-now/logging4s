@@ -49,7 +49,7 @@ jobs:
           fi
 
       - name: Check formatting
-        run: sbt "scalafmtCheckAll; scalafmtSbtCheck"
+        run: sbt "scalafmtCheckAll; scalafmtSbtCheck; examples/scalafmtCheckAll; benchmarks/scalafmtCheckAll"
 
       - name: Compile
         run: sbt Test/compile

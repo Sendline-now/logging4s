@@ -28,6 +28,6 @@ object CatsEffect3Example extends IOApp:
         _ <- logging.info("All users created", Seq(johnShow, daenerys))
 
         failure = new IllegalStateException("raven never arrived")
-        _ <- error"delivery failed: $failure"
+        _      <- error"delivery failed: $failure"
       yield ExitCode.Success
     }
