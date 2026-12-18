@@ -6,18 +6,19 @@ What one log line costs with `logging4s` next to plain SLF4J, scribe, log4cats a
 library to choose, and what each runtime adds. Every number here is the time or the memory of **one log call, so lower
 is better**.
 
-<!-- after the run: put the numbers of the chart into the alt text, as mongo4s does -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="benchmarks/charts/loggers-dark.svg">
-  <img src="benchmarks/charts/loggers-light.svg" width="520" alt="Time and memory of one JSON log line with five fields, for plain SLF4J, logging4s, scribe, log4cats and zio-logging">
+  <img src="benchmarks/charts/loggers-light.svg" width="520" alt="Time and memory of one JSON log line with five fields. Plain SLF4J and logback: 0.66 µs, 1.12 KB. logging4s: 0.98 µs, 2.37 KB. scribe: 1.90 µs, 9.21 KB. logging4s on cats-effect: 1.08 µs, 2.44 KB. log4cats: 1.03 µs, 2.43 KB. logging4s on ZIO: 1.08 µs, 2.67 KB. zio-logging: 3.43 µs, 13.5 KB">
 </picture>
 
-<!-- after the run: three or four bold bullets with the numbers that matter, for example:
-* the time of an info line with five fields with logging4s, next to plain SLF4J, scribe, log4cats and zio-logging;
-* how logging4s on cats-effect compares with log4cats, and on ZIO with zio-logging, in time and in memory;
-* what a debug call below the level costs, and whether any logger builds its arguments there;
-* where logging4s loses, and by how much (most likely to plain SLF4J, because it writes the values twice by default).
--->
+* **An info line with five fields:** about 1 µs and 2.4 to 2.7 KB with `logging4s` on any runtime, 1.9 µs and 9.2 KB with
+  scribe, and 3.4 µs and 13.5 KB with zio-logging.
+* **On ZIO, `logging4s` is three times as fast as zio-logging** and allocates a fifth to a third of its memory, on every
+  operation. On cats-effect, log4cats is 5 to 10% faster than `logging4s`, with the same memory.
+* **A debug call below the level costs `logging4s` 1 to 34 ns** and at most 65 bytes. log4cats takes 302 ns and
+  zio-logging 682 ns, because both build their fields before the level is checked.
+* **Plain SLF4J is the floor:** 0.66 µs and 1.1 KB. `logging4s` takes about 50% more by default, because it writes every
+  value twice. With the values only as fields it takes [0.71 µs and 1.6 KB](#leave-the-values-out-of-the-message).
 
 On this page:
 
@@ -67,7 +68,12 @@ Time:
 
 <!-- report:loggers-direct-time -->
 
-*The table appears after the run.*
+| Operation | Plain SLF4J | **logging4s** | scribe |
+| --- | ---: | ---: | ---: |
+| A debug call below the level | 0.56 ns | 1.09 ns | 2.64 ns |
+| An info line with five fields | 0.66 µs | 0.98 µs | 1.90 µs |
+| An error line with a stack trace | 2.68 µs | 3.26 µs | 7.62 µs |
+| An info line inside a request | 0.78 µs | 1.21 µs | 2.74 µs |
 
 <!-- /report -->
 
@@ -75,7 +81,12 @@ Memory allocated in the JVM:
 
 <!-- report:loggers-direct-memory -->
 
-*The table appears after the run.*
+| Operation | Plain SLF4J | **logging4s** | scribe |
+| --- | ---: | ---: | ---: |
+| A debug call below the level | 0 B | 0 B | 0 B |
+| An info line with five fields | 1.12 KB | 2.37 KB | 9.21 KB |
+| An error line with a stack trace | 15.3 KB | 16.9 KB | 41.4 KB |
+| An info line inside a request | 1.40 KB | 2.79 KB | 11.7 KB |
 
 <!-- /report -->
 
@@ -85,7 +96,12 @@ Time:
 
 <!-- report:loggers-cats-time -->
 
-*The table appears after the run.*
+| Operation | Plain SLF4J | **logging4s** | log4cats |
+| --- | ---: | ---: | ---: |
+| A debug call below the level | 0.56 ns | 33.7 ns | 302 ns |
+| An info line with five fields | 0.66 µs | 1.08 µs | 1.03 µs |
+| An error line with a stack trace | 2.68 µs | 3.21 µs | 3.03 µs |
+| An info line inside a request | 0.78 µs | 1.53 µs | 1.39 µs |
 
 <!-- /report -->
 
@@ -93,7 +109,12 @@ Memory allocated in the JVM:
 
 <!-- report:loggers-cats-memory -->
 
-*The table appears after the run.*
+| Operation | Plain SLF4J | **logging4s** | log4cats |
+| --- | ---: | ---: | ---: |
+| A debug call below the level | 0.00 KB | 0.06 KB | 1.48 KB |
+| An info line with five fields | 1.12 KB | 2.44 KB | 2.43 KB |
+| An error line with a stack trace | 15.3 KB | 16.8 KB | 16.7 KB |
+| An info line inside a request | 1.40 KB | 3.74 KB | 3.74 KB |
 
 <!-- /report -->
 
@@ -103,7 +124,12 @@ Time:
 
 <!-- report:loggers-zio-time -->
 
-*The table appears after the run.*
+| Operation | Plain SLF4J | **logging4s** | zio-logging |
+| --- | ---: | ---: | ---: |
+| A debug call below the level | 0.56 ns | 5.99 ns | 682 ns |
+| An info line with five fields | 0.66 µs | 1.08 µs | 3.43 µs |
+| An error line with a stack trace | 2.68 µs | 3.16 µs | 9.18 µs |
+| An info line inside a request | 0.78 µs | 1.38 µs | 4.31 µs |
 
 <!-- /report -->
 
@@ -111,15 +137,30 @@ Memory allocated in the JVM:
 
 <!-- report:loggers-zio-memory -->
 
-*The table appears after the run.*
+| Operation | Plain SLF4J | **logging4s** | zio-logging |
+| --- | ---: | ---: | ---: |
+| A debug call below the level | 0.00 KB | 0.06 KB | 3.31 KB |
+| An info line with five fields | 1.12 KB | 2.67 KB | 13.5 KB |
+| An error line with a stack trace | 15.3 KB | 17.0 KB | 52.7 KB |
+| An info line inside a request | 1.40 KB | 3.70 KB | 15.5 KB |
 
 <!-- /report -->
 
 ### What to take from it
 
-<!-- after the run: three to five bullets on what the tables show. Say plainly where logging4s is slower or allocates
-more than another logger, and why. Cover the debug row (which loggers build their arguments before the level check),
-the request row (what setting a request id costs in each library), and the gap between logging4s and plain SLF4J. -->
+* **`logging4s` is slower than plain SLF4J on every line, by 0.3 to 0.6 µs**, and allocates 1.3 to 1.6 KB more. Most of it
+  is the text of the values in the message: without it, an info line takes 0.71 µs against SLF4J's 0.66 µs.
+* **log4cats is a little faster than `logging4s` on cats-effect:** 1.03 against 1.08 µs for an info line, 3.03 against
+  3.21 µs with a stack trace, and 1.39 against 1.53 µs in a request, with the same memory. Its line is shorter: the values
+  are strings and are not repeated in the message.
+* **scribe takes about twice the time of `logging4s`, and zio-logging three times**, with two and a half to five times
+  the memory, on every line. Both build their own JSON.
+* **A debug call below the level** costs nothing measurable without an effect: 0.6 ns with SLF4J, 1.1 ns with
+  `logging4s` and 2.6 ns with scribe. log4cats builds the `Map` of fields and zio-logging applies the annotations before
+  the level is checked, so a call that writes nothing still takes 302 and 682 ns and allocates 1.5 and 3.3 KB.
+  `logging4s` evaluates none of its arguments there.
+* **A request id** adds 0.12 µs with SLF4J's `MDC`, 0.2 to 0.45 µs with `logging4s` depending on the runtime, 0.36 µs
+  with log4cats's `withContext`, and 0.9 µs with zio-logging's `logAnnotate`.
 
 The lines are not the same size, and that is part of the cost:
 
@@ -142,7 +183,13 @@ here, and each line goes into the same kind of sink as above.
 
 <!-- report:backends -->
 
-*The table appears after the run.*
+| Backend | Five fields: time | Five fields: memory | An order: time | An order: memory |
+| --- | ---: | ---: | ---: | ---: |
+| logback, `LogstashEncoder` | 0.98 µs | 2.38 KB | 2.53 µs | 10.2 KB |
+| logback, `Logging4sEncoder` | 0.96 µs | 3.56 KB | 2.30 µs | 11.1 KB |
+| log4j2, `JsonTemplateLayout` | 1.69 µs | 2.50 KB | 4.07 µs | 7.91 KB |
+| console | 0.88 µs | 2.80 KB | 2.16 µs | 9.54 KB |
+| slf4j, with logback behind it | 1.18 µs | 2.83 KB | 2.93 µs | 10.5 KB |
 
 <!-- /report -->
 
@@ -157,23 +204,36 @@ here, and each line goes into the same kind of sink as above.
 
 The order is twelve fields with an address and three items, about 530 bytes of JSON.
 
-<!-- after the run: one or two sentences on which backend is fastest and which allocates least, and how much
-Logging4sEncoder saves over LogstashEncoder, if anything. -->
+The console backend is the fastest, 0.88 µs for five fields and 2.16 µs for the order. `Logging4sEncoder` is level with
+`LogstashEncoder` on five fields and 9% faster on the order, and allocates about 1 KB more. log4j2 is the slowest, 1.69
+and 4.07 µs, and allocates the least for the order, 7.9 KB.
 
 ## JSON libraries
 
 A value logged with `derives Loggable` needs no JSON library. A type that already has a codec can log through it with
 `Loggable.fromEncoders`. This is what rendering the order costs with each one.
 
-<!-- after the run: put the numbers of the chart into the alt text -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="benchmarks/charts/codecs-dark.svg">
-  <img src="benchmarks/charts/codecs-light.svg" width="520" alt="Time to render one order as JSON with derives Loggable and eleven JSON libraries">
+  <img src="benchmarks/charts/codecs-light.svg" width="520" alt="Time to render one order as JSON. jsoniter-scala: 0.19 µs. zio-json: 0.37 µs. derives Loggable: 0.45 µs. borer: 0.77 µs. upickle: 0.80 µs. weepickle: 0.82 µs. spray-json: 1.63 µs. circe: 1.72 µs. fabric: 2.65 µs. play-json: 2.73 µs. argonaut: 2.78 µs. json4s: 9.33 µs">
 </picture>
 
 <!-- report:codecs -->
 
-*The table appears after the run.*
+| Codec | JSON: time | JSON: memory | Message text: time | Message text: memory |
+| --- | ---: | ---: | ---: | ---: |
+| jsoniter-scala | 0.19 µs | 0.55 KB | 1.26 µs | 4.39 KB |
+| zio-json | 0.37 µs | 0.67 KB | 1.48 µs | 4.51 KB |
+| **`derives Loggable`** | 0.45 µs | 1.30 KB | 0.48 µs | 2.00 KB |
+| borer | 0.77 µs | 1.28 KB | 1.93 µs | 5.12 KB |
+| upickle | 0.80 µs | 5.62 KB | 2.02 µs | 9.45 KB |
+| weepickle | 0.82 µs | 1.99 KB | 2.07 µs | 5.99 KB |
+| spray-json | 1.63 µs | 9.80 KB | 2.76 µs | 13.8 KB |
+| circe | 1.72 µs | 6.58 KB | 2.97 µs | 10.3 KB |
+| fabric | 2.65 µs | 11.4 KB | 3.87 µs | 15.3 KB |
+| play-json | 2.73 µs | 18.8 KB | 4.34 µs | 22.9 KB |
+| argonaut | 2.78 µs | 10.6 KB | 3.90 µs | 14.5 KB |
+| json4s | 9.33 µs | 23.1 KB | 10.9 µs | 27.0 KB |
 
 <!-- /report -->
 
@@ -183,8 +243,10 @@ A value logged with `derives Loggable` needs no JSON library. A type that alread
   [`includeValuesInMessage = false`](#leave-the-values-out-of-the-message) it is not rendered at all.
 * Some libraries write the fields in another order: spray-json sorts them, and argonaut follows a hash.
 
-<!-- after the run: say where derives Loggable stands among the libraries, and which library to prefer for a type that
-already has a codec. -->
+`derives Loggable` renders the JSON third, after jsoniter-scala and zio-json, and the message text more than twice as fast
+as any library, because it does not go through JSON for it. With both parts it is the fastest: 0.93 µs, against
+1.45 µs with jsoniter-scala and 4.7 µs with circe. For a type that already has a codec, jsoniter-scala and zio-json
+cost the least; with the values left out of the message, only the JSON column counts, and jsoniter-scala is the fastest.
 
 ## Choosing a runtime
 
@@ -194,7 +256,12 @@ Time:
 
 <!-- report:runtimes-time -->
 
-*The table appears after the run.*
+| Operation | Plain SLF4J | No effect | cats-effect | ZIO | Kyo | rapid |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A debug call below the level | 0.56 ns | 1.09 ns | 33.7 ns | 5.99 ns | 5.21 ns | 5.22 ns |
+| An info line with five fields | 0.66 µs | 0.98 µs | 1.08 µs | 1.08 µs | 1.05 µs | 0.99 µs |
+| An error line with a stack trace | 2.68 µs | 3.26 µs | 3.21 µs | 3.16 µs | 3.26 µs | 3.29 µs |
+| An info line inside a request | 0.78 µs | 1.21 µs | 1.53 µs | 1.38 µs | 1.34 µs | 1.22 µs |
 
 <!-- /report -->
 
@@ -202,12 +269,23 @@ Memory allocated in the JVM:
 
 <!-- report:runtimes-memory -->
 
-*The table appears after the run.*
+| Operation | Plain SLF4J | No effect | cats-effect | ZIO | Kyo | rapid |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A debug call below the level | 0 B | 0 B | 65 B | 64 B | 0 B | 49 B |
+| An info line with five fields | 1.12 KB | 2.37 KB | 2.44 KB | 2.67 KB | 2.49 KB | 2.48 KB |
+| An error line with a stack trace | 15.3 KB | 16.9 KB | 16.8 KB | 17.0 KB | 16.9 KB | 16.9 KB |
+| An info line inside a request | 1.40 KB | 2.79 KB | 3.74 KB | 3.70 KB | 3.10 KB | 2.92 KB |
 
 <!-- /report -->
 
-<!-- after the run: bullets on what each runtime adds over the column without an effect, which one is cheapest, and
-what the request row costs on each. -->
+* **A line costs the same on every runtime:** 0.98 to 1.08 µs for an info line and 3.2 to 3.3 µs with a stack trace,
+  within 0.1 µs of the column without an effect.
+* **A request id costs the most on cats-effect,** 1.53 µs and 3.7 KB, against 1.22 µs on rapid, 1.34 µs on Kyo and
+  1.38 µs on ZIO. A scoped context in an `IOLocal` or a `FiberRef` is a few more steps than a logger made with
+  `withContextValues`.
+* **A debug call below the level** takes 5 to 6 ns on ZIO, Kyo and rapid, and 34 ns on cats-effect. The cats-effect
+  row includes handing the 1,000 calls to cats-effect's own thread pool, as `unsafeRunSync` does; the other runtimes run
+  them on the calling thread.
 
 * If your application already uses a runtime, stay with it.
 * rapid has no fiber-local context, so its request row makes a new logger with `withContextValues`, as the column
@@ -224,11 +302,15 @@ pipeline that reads only the JSON can turn the text off with `includeValuesInMes
 
 <!-- report:message -->
 
-*The table appears after the run.*
+| Configuration | Five fields: time | Five fields: memory | An order: time | An order: memory |
+| --- | ---: | ---: | ---: | ---: |
+| Values in the message and as fields, the default | 981 ns | 2.38 KB | 2.53 µs | 10.2 KB |
+| Values only as fields | 708 ns | 1.57 KB | 1.28 µs | 2.81 KB |
 
 <!-- /report -->
 
-<!-- after the run: say how much time and memory the setting saves on each operation. -->
+For five fields the setting saves 28% of the time and a third of the memory, and brings `logging4s` within 7% of plain
+SLF4J. For the whole order it halves the time, 2.53 to 1.28 µs, and cuts the memory from 10.2 to 2.8 KB.
 
 ### Do not guard a debug call
 
@@ -236,7 +318,8 @@ A call below the logger's level checks the level first and evaluates none of its
 `if log.isDebugEnabled` adds nothing. The first row of [the tables above](#logging4s-and-the-other-loggers) is that
 call.
 
-<!-- after the run: state what the debug row costs for logging4s, next to the other loggers. -->
+It takes 1.1 ns without an effect, 5 to 34 ns on a runtime, and allocates nothing or a few bytes. log4cats and
+zio-logging take 302 and 682 ns for the same call, so with them a guard does pay off.
 
 ### Asynchronous appenders
 
@@ -247,8 +330,7 @@ than about the logger.
 
 ## How it was measured
 
-<!-- after the run: the dates of the run -->
-Measured with [JMH](https://github.com/openjdk/jmh). The code is in [benchmarks](benchmarks/src/main/scala/logging4s/benchmarks):
+Measured with [JMH](https://github.com/openjdk/jmh) on December 18, 2026. The code is in [benchmarks](benchmarks/src/main/scala/logging4s/benchmarks):
 [LoggerBenchmark](benchmarks/src/main/scala/logging4s/benchmarks/LoggerBenchmark.scala) for the loggers and the
 runtimes, [BackendBenchmark](benchmarks/src/main/scala/logging4s/benchmarks/BackendBenchmark.scala) for the backends and
 the message text, and [CodecBenchmark](benchmarks/src/main/scala/logging4s/benchmarks/CodecBenchmark.scala) for the
@@ -266,12 +348,13 @@ JSON libraries.
 * The values come from an order held in a field, so the JIT cannot fold them into constants.
 * The exception of the error line is created once, before the run, and has the same stack for every logger.
 
-<!-- after the run: JMH's 99.9% error as a share of the score, for each suite, and which numbers are worse -->
+JMH's 99.9% error is 3.4% of the score on the median for the loggers, 2.6% for the backends and 1.7% for the JSON
+libraries. The worst is 7%, for spray-json's JSON and log4j2 on the order. Read smaller differences as none.
 
 | | |
 | --- | --- |
-| Machine | <!-- after the run: CPU, memory and OS, from engine.txt --> |
-| JVM | <!-- after the run: from java.txt -->, G1, a 1 GB heap |
+| Machine | Intel Core i7-13700KF, 64 GB, Windows 11 with WSL 2: Ubuntu 24.04, 16 CPUs for the JVM, Docker 29.10.2 |
+| JVM | Temurin 25.0.5.1+2, G1, a 1 GB heap |
 | Loggers | SLF4J 2.0.20, logback 1.6.8, logstash-logback-encoder 9.0, log4j2 2.26.1, scribe 3.19.1, log4cats 2.8.0, zio-logging 2.5.5 |
 | Runtimes | cats-effect 3.7.1, ZIO 2.1.28, Kyo 1.0.0-RC7, rapid 2.10.0 |
 | JSON libraries | jsoniter-scala 2.45.0, circe 0.14.17, zio-json 1.1.3, play-json 3.0.6, upickle 4.4.3, borer 1.19.0, weepickle 1.9.1, spray-json 1.3.6, argonaut 6.3.10, fabric 1.30.7, json4s 4.0.7 |
