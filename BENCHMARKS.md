@@ -2,86 +2,291 @@
 
 [← back to the README](README.md)
 
-The [JMH suites](benchmarks/src/main/scala/logging4s/benchmarks) compare `logging4s` with itself: one backend, encoder or
-codec against another. There is no third-party logging library here to compare with.
+What one log line costs with `logging4s` next to plain SLF4J, scribe, log4cats and zio-logging, which backend and JSON
+library to choose, and what each runtime adds. Every number here is the time or the memory of **one log call, so lower
+is better**.
 
-**How to read the numbers.** They come from one developer machine and a single fork. Throughput has error bars of 5–7%
-within a run and swings more between runs, so read it as a rough guide and not as a ranking. Bytes per operation
-(`-prof gc`) are stable to the byte between runs and say better what a change did.
+<!-- after the run: put the numbers of the chart into the alt text, as mongo4s does -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="benchmarks/charts/loggers-dark.svg">
+  <img src="benchmarks/charts/loggers-light.svg" width="520" alt="Time and memory of one JSON log line with five fields, for plain SLF4J, logging4s, scribe, log4cats and zio-logging">
+</picture>
 
+<!-- after the run: three or four bold bullets with the numbers that matter, for example:
+* the time of an info line with five fields with logging4s, next to plain SLF4J, scribe, log4cats and zio-logging;
+* how logging4s on cats-effect compares with log4cats, and on ZIO with zio-logging, in time and in memory;
+* what a debug call below the level costs, and whether any logger builds its arguments there;
+* where logging4s loses, and by how much (most likely to plain SLF4J, because it writes the values twice by default).
+-->
+
+On this page:
+
+* [logging4s and the other loggers](#logging4s-and-the-other-loggers)
 * [Backends](#backends)
-* [Deriving against a codec](#deriving-against-a-codec)
-* [A suppressed call](#a-suppressed-call)
-* [Running them](#running-them)
+* [JSON libraries](#json-libraries)
+* [Choosing a runtime](#choosing-a-runtime)
+* [Getting the most out of logging4s](#getting-the-most-out-of-logging4s)
+* [How it was measured](#how-it-was-measured)
+
+## logging4s and the other loggers
+
+Every logger writes the same JSON line about the same order, into a sink that discards the bytes. There is no disk and no
+console, so what is measured is the logging library's own work: checking the level, collecting the values, building the
+JSON and handing the bytes to the appender.
+
+Four operations, each one a call that a service makes all the time:
+
+| Operation | What the call does | Why it matters |
+| --- | --- | --- |
+| A debug call below the level | `debug` with five fields, on a logger set to `INFO` | most debug calls in production are off, and each one is still paid for |
+| An info line with five fields | `info("order placed")` with the order id, customer id, total, currency and item count | the line a service writes most |
+| An error line with a stack trace | `error("payment failed")` with an exception and the same five fields | the stack trace is usually the largest part of a line |
+| An info line inside a request | the same info line, with a request id set in the context first | how every line of a request gets its id |
+
+The libraries and how each one is called:
+
+| Logger | Writes JSON with | The info line |
+| --- | --- | --- |
+| Plain SLF4J | logback and `LogstashEncoder` | `log.atInfo().addKeyValue("order_id", id)…log("order placed")` |
+| **logging4s** | logback and `LogstashEncoder` | `log.info("order placed", order.id.asLogValue("order_id"), …)` |
+| scribe | `ScribeCirceJsonSupport`, from scribe-json-circe | `log.info("order placed", data("order_id", order.id), …)` |
+| log4cats | logback and `LogstashEncoder`, through log4cats-slf4j | `log.info(Map("order_id" -> order.id.toString, …))("order placed")` |
+| zio-logging | its `consoleJsonLogger`, with the annotations added to the default format | `ZIO.logInfo("order placed") @@ ZIOAspect.annotated("order_id" -> …)` |
+
+The request id is set the way each library suggests: `MDC.put` and `MDC.remove` around the call for SLF4J, `MDC { … }`
+for scribe, `StructuredLogger.withContext` for log4cats, `ZIO.logAnnotate` for zio-logging, and for `logging4s`
+`Logging.contextual` with a scoped context on cats-effect, ZIO and Kyo, or `withContextValues` without an effect and on
+rapid.
+
+Plain SLF4J is the floor: one call into logback with no Scala library on top. The difference between its column and
+another one is what that library adds.
+
+### Without an effect
+
+Time:
+
+<!-- report:loggers-direct-time -->
+
+*The table appears after the run.*
+
+<!-- /report -->
+
+Memory allocated in the JVM:
+
+<!-- report:loggers-direct-memory -->
+
+*The table appears after the run.*
+
+<!-- /report -->
+
+### On cats-effect
+
+Time:
+
+<!-- report:loggers-cats-time -->
+
+*The table appears after the run.*
+
+<!-- /report -->
+
+Memory allocated in the JVM:
+
+<!-- report:loggers-cats-memory -->
+
+*The table appears after the run.*
+
+<!-- /report -->
+
+### On ZIO
+
+Time:
+
+<!-- report:loggers-zio-time -->
+
+*The table appears after the run.*
+
+<!-- /report -->
+
+Memory allocated in the JVM:
+
+<!-- report:loggers-zio-memory -->
+
+*The table appears after the run.*
+
+<!-- /report -->
+
+### What to take from it
+
+<!-- after the run: three to five bullets on what the tables show. Say plainly where logging4s is slower or allocates
+more than another logger, and why. Cover the debug row (which loggers build their arguments before the level check),
+the request row (what setting a request id costs in each library), and the gap between logging4s and plain SLF4J. -->
+
+The lines are not the same size, and that is part of the cost:
+
+* **`logging4s` writes more by default.** It puts the values in the message text as well, `order placed: order_id ->
+  (1048576), …`, and adds the file and line of the call as `source`. Its info line is about 150 bytes longer than the
+  one of plain SLF4J. [Leaving the values out of the message](#leave-the-values-out-of-the-message) takes most of that
+  back.
+* **log4cats, scribe and zio-logging write every value as a string**, `"order_id":"1048576"`, because their APIs take
+  strings or call `toString`. `logging4s` and SLF4J write a number as a number.
+* **scribe and zio-logging write their own JSON**, so their lines have other fields. scribe adds the class, method, file,
+  line and date, and writes the values as a list of pairs. zio-logging writes the time, level, fiber and message, and its
+  line is the shortest here.
+* **scribe's handler formats a text line before its JSON writer runs**, and throws it away. It is given a formatter of
+  the message alone, so it does not pay for a text line nobody reads.
 
 ## Backends
 
-[BackendsBench](benchmarks/src/main/scala/logging4s/benchmarks/backends/BackendsBench.scala) logs the same event of eight
-fields (every scalar type, a list and a nested object) through each backend into a sink that discards it, so only the CPU
-work is measured. The values use one `jsoniter` codec everywhere, except in the row with `derives`.
+The same five fields, and the whole order as one nested value, through each `logging4s` backend. There is no effect
+here, and each line goes into the same kind of sink as above.
 
-Measured on 6.1, with 6.0 for comparison:
+<!-- report:backends -->
 
-| Configuration | Records per second | Bytes per record | on 6.0 |
-| --- | ---: | ---: | ---: |
-| `log4j2` with `JsonTemplateLayout`, nested | ~705k | ~4.2 KB | ~7.6 KB |
-| `console`, `fromEncoders` with `jsoniter` | ~663k | ~4.3 KB | ~8.6 KB |
-| `logback` with `Logging4sEncoder` | ~643k | ~5.3 KB | ~10.3 KB |
-| `console`, `derives` | ~606k | ~6.0 KB | ~11.0 KB |
-| `log4j2`, message as text | ~510k | ~3.7 KB | ~6.1 KB |
-| `logback` with `LogstashEncoder` | ~494k | ~3.9 KB | ~6.2 KB |
+*The table appears after the run.*
 
-* `Logging4sEncoder` runs at about 1.3× the rate of `LogstashEncoder`. It builds the JSON in one pass, straight from the
-  event, without Jackson. It allocates more, because it builds the line as a `String` and then encodes it, where
-  `LogstashEncoder` writes through Jackson's recycled buffers.
-* 6.1 allocates 38–49% fewer bytes per record than 6.0 in every configuration. The message and the JSON line are each
-  built in one buffer of about the right size and escaped in place, small lists of values are scanned and not hashed, and
-  logback renders the JSON only when an encoder writes it.
-* Since 7.2 the two `console` rows are within about 3% of each other in bytes; the next section says why.
+<!-- /report -->
 
-## Deriving against a codec
+* **logback with `LogstashEncoder`** is the common setup, and the one in the comparison above.
+* **logback with `Logging4sEncoder`** uses the encoder that comes with `logging4s`. It builds the line in one pass,
+  without Jackson. See [Backends](docs/backends.md#logback) for when to choose it.
+* **log4j2 with `JsonTemplateLayout`** uses the template from [Backends](docs/backends.md#log4j2), with the message as
+  text and the values as an object, through log4j2's own `OutputStreamAppender`.
+* **console** is the standalone backend, writing JSON to standard output.
+* **slf4j** hands each value to `addKeyValue` as a string of JSON, here with logback and `LogstashEncoder` behind it. A
+  nested value arrives as a string and not as an object.
 
-[NestedDerivationBench](benchmarks/src/main/scala/logging4s/benchmarks/NestedDerivationBench.scala) renders an order with a
-customer, ten lines and a map. Until 7.2 a derived `Loggable` built a string at every level and copied it into the level
-above. Since 7.2 it writes the whole value into one buffer.
+The order is twelve fields with an address and three items, about 530 bytes of JSON.
 
-| Derived `Loggable` | 7.1 | 7.2 |
-| --- | ---: | ---: |
-| JSON, bytes | 12 KB | 2 KB |
-| JSON, operations per second | ~510k | ~880k |
-| message text, bytes | 11 KB | 2.7 KB |
-| message text, operations per second | ~550k | ~900k |
+<!-- after the run: one or two sentences on which backend is fastest and which allocates least, and how much
+Logging4sEncoder saves over LogstashEncoder, if anything. -->
 
-A flat case class of six fields takes 272 bytes instead of 736, at the same speed. The output of both versions was
-compared on 25,600 random records and is identical.
+## JSON libraries
 
-## A suppressed call
+A value logged with `derives Loggable` needs no JSON library. A type that already has a codec can log through it with
+`Loggable.fromEncoders`. This is what rendering the order costs with each one.
 
-[LevelGateBench](benchmarks/src/main/scala/logging4s/benchmarks/backends/LevelGateBench.scala) measures a `debug` call
-under a logger set to `INFO`, and the same call with the level on:
+<!-- after the run: put the numbers of the chart into the alt text -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="benchmarks/charts/codecs-dark.svg">
+  <img src="benchmarks/charts/codecs-light.svg" width="520" alt="Time to render one order as JSON with derives Loggable and eleven JSON libraries">
+</picture>
 
-| Call | Operations per second on 6.1 | on 6.0 |
-| --- | ---: | ---: |
-| interpolator, level off: `debug"event $e"` | ~779M | ~791M |
-| direct call, level off | ~793M | ~387M |
-| direct call with a value rendered at the call site, level off | ~757M | ~1.5M |
-| interpolator, level on | ~444k | ~409k |
-| direct call, level on | ~476k | ~406k |
+<!-- report:codecs -->
 
-Since 6.1 a call checks the level before it evaluates its arguments, so even a value that the caller renders by hand is
-never built, and the three suppressed calls cost the same. Before 3.0 a suppressed `debug` rendered every value to JSON
-and cost about a quarter of a real write. With the level on, the check costs nothing one can measure.
+*The table appears after the run.*
 
-The rows with the level off are a floor, about 1.3 ns, and not a field measurement: nothing escapes, so the JIT removes
-the allocations altogether. The order of magnitude is what they show.
+<!-- /report -->
 
-## Running them
+* **JSON** is the field of the line. It is rendered once per line, whatever the backend.
+* **Message text** is the text of the value in the message. A derived `Loggable` writes it directly. With
+  `fromEncoders` it is read back from the library's JSON, so it costs a JSON rendering on top. With
+  [`includeValuesInMessage = false`](#leave-the-values-out-of-the-message) it is not rendered at all.
+* Some libraries write the fields in another order: spray-json sorts them, and argonaut follows a hash.
+
+<!-- after the run: say where derives Loggable stands among the libraries, and which library to prefer for a type that
+already has a codec. -->
+
+## Choosing a runtime
+
+The API is the same on all four, and so is the backend: logback and `LogstashEncoder`. The same operations as above:
+
+Time:
+
+<!-- report:runtimes-time -->
+
+*The table appears after the run.*
+
+<!-- /report -->
+
+Memory allocated in the JVM:
+
+<!-- report:runtimes-memory -->
+
+*The table appears after the run.*
+
+<!-- /report -->
+
+<!-- after the run: bullets on what each runtime adds over the column without an effect, which one is cheapest, and
+what the request row costs on each. -->
+
+* If your application already uses a runtime, stay with it.
+* rapid has no fiber-local context, so its request row makes a new logger with `withContextValues`, as the column
+  without an effect does.
+* These are calls one at a time. They say nothing about how a runtime schedules thousands of fibers.
+
+## Getting the most out of logging4s
+
+### Leave the values out of the message
+
+By default each value is written twice: as a JSON field, and as text in the message for people who read the line. A
+pipeline that reads only the JSON can turn the text off with `includeValuesInMessage = false` in the
+[configuration](docs/configuration.md#the-message). The same backend, logback and `LogstashEncoder`:
+
+<!-- report:message -->
+
+*The table appears after the run.*
+
+<!-- /report -->
+
+<!-- after the run: say how much time and memory the setting saves on each operation. -->
+
+### Do not guard a debug call
+
+A call below the logger's level checks the level first and evaluates none of its arguments, so
+`if log.isDebugEnabled` adds nothing. The first row of [the tables above](#logging4s-and-the-other-loggers) is that
+call.
+
+<!-- after the run: state what the debug row costs for logging4s, next to the other loggers. -->
+
+### Asynchronous appenders
+
+These benchmarks write on the calling thread. logback's and log4j2's asynchronous appenders move the encoding to another
+thread, and `logging4s` works with them unchanged; see [Design](DESIGN.md#writes-are-synchronous). They are not measured
+here: with a sink that discards the bytes, a queue only adds a handoff, and the number would say more about the queue
+than about the logger.
+
+## How it was measured
+
+<!-- after the run: the dates of the run -->
+Measured with [JMH](https://github.com/openjdk/jmh). The code is in [benchmarks](benchmarks/src/main/scala/logging4s/benchmarks):
+[LoggerBenchmark](benchmarks/src/main/scala/logging4s/benchmarks/LoggerBenchmark.scala) for the loggers and the
+runtimes, [BackendBenchmark](benchmarks/src/main/scala/logging4s/benchmarks/BackendBenchmark.scala) for the backends and
+the message text, and [CodecBenchmark](benchmarks/src/main/scala/logging4s/benchmarks/CodecBenchmark.scala) for the
+JSON libraries.
+
+* One thread. Each number is the mean of 3 JVMs with 5 iterations each, after a warmup.
+* A measured operation of `LoggerBenchmark` is 1,000 log calls, and the numbers are divided by 1,000. On a runtime the
+  1,000 calls are one effect, each call a step of it, so the cost of starting an effect is spread thin, as it is in a
+  service that logs inside a request.
+* Before it is measured, every logger writes each line once into a recording, and the benchmark stops if a field, the
+  stack trace or the request id is missing, or if a debug call below the level writes anything. A test runs the same
+  check: `sbt benchmarks/test`.
+* The memory is what a call allocates in the JVM. The sink counts the bytes and keeps nothing.
+* zio-logging and the console backend print to standard output, which points at the sink for the run.
+* The values come from an order held in a field, so the JIT cannot fold them into constants.
+* The exception of the error line is created once, before the run, and has the same stack for every logger.
+
+<!-- after the run: JMH's 99.9% error as a share of the score, for each suite, and which numbers are worse -->
+
+| | |
+| --- | --- |
+| Machine | <!-- after the run: CPU, memory and OS, from engine.txt --> |
+| JVM | <!-- after the run: from java.txt -->, G1, a 1 GB heap |
+| Loggers | SLF4J 2.0.20, logback 1.6.8, logstash-logback-encoder 9.0, log4j2 2.26.1, scribe 3.19.1, log4cats 2.8.0, zio-logging 2.5.5 |
+| Runtimes | cats-effect 3.7.1, ZIO 2.1.28, Kyo 1.0.0-RC7, rapid 2.10.0 |
+| JSON libraries | jsoniter-scala 2.45.0, circe 0.14.17, zio-json 1.1.3, play-json 3.0.6, upickle 4.4.3, borer 1.19.0, weepickle 1.9.1, spray-json 1.3.6, argonaut 6.3.10, fabric 1.30.7, json4s 4.0.7 |
+
+### Reproducing the run
+
+It needs Linux, JDK 25, sbt, Docker and Python 3. The [runner](benchmarks/run-linux.sh) runs the JVM in a container with
+no network, on its own CPUs. There is no server to start.
 
 ```bash
-sbt "benchmarks/Jmh/run -f 1 -wi 5 -i 12 .*BackendsBench.*"
-sbt "benchmarks/Jmh/run -f 1 -prof gc .*NestedDerivationBench.*"
-sbt "benchmarks/Jmh/run -f 1 .*LevelGateBench.*"
+SMOKE=1 bash benchmarks/run-linux.sh                                   # a few minutes: checks the setup
+bash benchmarks/run-linux.sh                                           # everything, about an hour
+SUITES="Backend Codec" bash benchmarks/run-linux.sh                    # only these suites
+python3 benchmarks/report.py target/jmh-<date>                         # the tables
+python3 benchmarks/report.py target/jmh-<date> --write BENCHMARKS.md   # the tables and charts of this page
 ```
 
-On a processor with fast and slow cores, pin the run to the cores of one kind. Otherwise throughput can differ twofold
-between runs of the same code.
+By default the JVM takes CPUs 0–15. On a smaller machine set `JVM_CPUS` to the CPUs it may use.

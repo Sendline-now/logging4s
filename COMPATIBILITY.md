@@ -149,7 +149,7 @@ key-value pair as the string `"null"`.
 - **`RecordedEvent.jsonOf` / `plainOf`** read a recorded value in either form; `valueOf` stays the JSON form, so a
   string comes back quoted (`Some("\"svc\"")`).
 - **`Logging.emitWith`** for a backend that merges an ambient context into the record itself.
-- **38–49% fewer bytes per record** on every backend; see [Benchmarks](BENCHMARKS.md#backends).
+- **38–49% fewer bytes per record** on every backend, measured against 6.0.
 
 ## From 5.x to 6.0
 
@@ -387,7 +387,7 @@ site.
 ## New in 3.0 (optional — pick these up while you're here)
 
 - **Call-site capture** — every record carries `source = "OrderService.scala:42"`.
-- **Level gating in the interpolator** — `debug"..."` builds nothing at all when the level is off (see Benchmarks).
+- **Level gating in the interpolator** — `debug"..."` builds nothing at all when the level is off.
 - **`Loggable` for `Throwable`** (and any subtype), `LocalDate` / `LocalTime` / `OffsetDateTime` /
   `java.time.Duration`, and `Array[T]` — so `error"request failed $ex"` now compiles.
 - **`Logging.mapK`** — lift a `Logging[F]` into another effect with `[A] => F[A] => G[A]`.

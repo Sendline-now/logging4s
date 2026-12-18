@@ -276,10 +276,20 @@ every major release are in **[COMPATIBILITY.md](COMPATIBILITY.md)**. What change
 
 ## Benchmarks
 
-The [JMH suites](BENCHMARKS.md) compare the library's own backends, encoders and codecs with each other, not with other
-logging libraries. On one developer machine, logging an event of eight fields ran at about **490,000–705,000** records
-a second depending on the [backend](BENCHMARKS.md#backends), and `Logging4sEncoder` at about **1.3×** the rate of
-`LogstashEncoder`. A call [below the logger's level](BENCHMARKS.md#a-suppressed-call) costs about a nanosecond.
+One JSON log line with five fields, written into a sink that discards it, so the time and memory are the library's
+own. Lower is better:
+
+<!-- report:readme -->
+
+*The table appears after the run.*
+
+<!-- /report -->
+
+<!-- after the run: one sentence on what the table shows, for example how logging4s compares with log4cats and
+zio-logging on their own runtimes, and with plain SLF4J. -->
+
+The other operations, the backends, the JSON libraries, the four runtimes and how it was measured:
+**[BENCHMARKS.md](BENCHMARKS.md)**.
 
 ## Design notes
 
