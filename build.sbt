@@ -365,16 +365,35 @@ lazy val benchmarks = project
   .settings(commonSettings)
   .settings(noPublishSettings)
   .settings(
-    name := "logging4s-benchmarks",
+    name        := "logging4s-benchmarks",
+    Test / fork := true,
+    Jmh / dependencyClasspath += Attributed.blank((Compile / packageBin).value),
     libraryDependencies ++= Dependencies.Json.jsoniter,
+    libraryDependencies ++= Dependencies.Benchmarks.all,
     libraryDependencies += Dependencies.Log4j2.log4jLayoutJsonTemplate,
+    scalacOptions ~= (_.filterNot(_ == "-Xcheck-macros")),
   )
   .dependsOn(
     core,
-    jsoniter,
     logback,
     log4j2,
+    slf4j,
     console,
+    cats,
+    zio,
+    kyo,
+    rapid,
+    circe,
+    json4s,
+    borer,
+    fabric,
+    upickle,
+    jsoniter,
+    argonaut,
+    weepickle,
+    `zio-json`,
+    `play-json`,
+    `spray-json`,
   )
 
 lazy val logging4s = project
