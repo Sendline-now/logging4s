@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 400" width="520" height="400" role="img" font-family="'IBM Plex Sans', 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Rendering one order as the JSON of a log line</title>
+<desc>Time per order for derives Loggable and eleven JSON libraries. Shorter bars are better.</desc>
+<text x="0" y="26" font-size="15" font-weight="600" fill="#11151a">Time to render an order as JSON</text>
+<text x="184" y="54" text-anchor="end" font-size="15" fill="#11151a">jsoniter-scala</text>
+<path d="M196 40h0.9a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="208.9" y="54" font-size="15" fill="#11151a">0.19 µs</text>
+<text x="184" y="84" text-anchor="end" font-size="15" fill="#11151a">zio-json</text>
+<path d="M196 70h5.9a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="213.9" y="84" font-size="15" fill="#11151a">0.37 µs</text>
+<text x="184" y="114" text-anchor="end" font-size="15" font-weight="600" fill="#11151a">derives Loggable</text>
+<path d="M196 100h8.0a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#7c6228"/>
+<text x="216.0" y="114" font-size="15" font-weight="600" fill="#11151a">0.45 µs</text>
+<text x="184" y="144" text-anchor="end" font-size="15" fill="#11151a">borer</text>
+<path d="M196 130h16.5a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="224.5" y="144" font-size="15" fill="#11151a">0.77 µs</text>
+<text x="184" y="174" text-anchor="end" font-size="15" fill="#11151a">upickle</text>
+<path d="M196 160h17.3a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="225.3" y="174" font-size="15" fill="#11151a">0.80 µs</text>
+<text x="184" y="204" text-anchor="end" font-size="15" fill="#11151a">weepickle</text>
+<path d="M196 190h17.9a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="225.9" y="204" font-size="15" fill="#11151a">0.82 µs</text>
+<text x="184" y="234" text-anchor="end" font-size="15" fill="#11151a">spray-json</text>
+<path d="M196 220h39.4a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="247.4" y="234" font-size="15" fill="#11151a">1.63 µs</text>
+<text x="184" y="264" text-anchor="end" font-size="15" fill="#11151a">circe</text>
+<path d="M196 250h41.8a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="249.8" y="264" font-size="15" fill="#11151a">1.72 µs</text>
+<text x="184" y="294" text-anchor="end" font-size="15" fill="#11151a">fabric</text>
+<path d="M196 280h66.4a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="274.4" y="294" font-size="15" fill="#11151a">2.65 µs</text>
+<text x="184" y="324" text-anchor="end" font-size="15" fill="#11151a">play-json</text>
+<path d="M196 310h68.6a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="276.6" y="324" font-size="15" fill="#11151a">2.73 µs</text>
+<text x="184" y="354" text-anchor="end" font-size="15" fill="#11151a">argonaut</text>
+<path d="M196 340h69.9a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="277.9" y="354" font-size="15" fill="#11151a">2.78 µs</text>
+<text x="184" y="384" text-anchor="end" font-size="15" fill="#11151a">json4s</text>
+<path d="M196 370h244.0a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="452.0" y="384" font-size="15" fill="#11151a">9.33 µs</text>
+<path d="M196 36V392" stroke="#aab4bf"/>
+</svg>

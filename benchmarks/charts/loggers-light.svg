@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 508" width="520" height="508" role="img" font-family="'IBM Plex Sans', 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>One JSON log line with five fields, written by seven loggers</title>
+<desc>Time and memory per line for plain SLF4J, logging4s, scribe, log4cats and zio-logging. Shorter bars are better.</desc>
+<text x="0" y="26" font-size="15" font-weight="600" fill="#11151a">Time per line</text>
+<text x="184" y="54" text-anchor="end" font-size="15" fill="#11151a">SLF4J + Logback</text>
+<path d="M196 40h43.5a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="251.5" y="54" font-size="15" fill="#11151a">0.66 µs</text>
+<text x="184" y="84" text-anchor="end" font-size="15" font-weight="600" fill="#11151a">logging4s</text>
+<path d="M196 70h67.2a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#7c6228"/>
+<text x="275.2" y="84" font-size="15" font-weight="600" fill="#11151a">0.98 µs</text>
+<text x="184" y="114" text-anchor="end" font-size="15" fill="#11151a">scribe</text>
+<path d="M196 100h133.7a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="341.7" y="114" font-size="15" fill="#11151a">1.90 µs</text>
+<text x="184" y="144" text-anchor="end" font-size="15" font-weight="600" fill="#11151a">logging4s on IO</text>
+<path d="M196 130h74.3a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#7c6228"/>
+<text x="282.3" y="144" font-size="15" font-weight="600" fill="#11151a">1.08 µs</text>
+<text x="184" y="174" text-anchor="end" font-size="15" fill="#11151a">log4cats on IO</text>
+<path d="M196 160h70.5a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="278.5" y="174" font-size="15" fill="#11151a">1.03 µs</text>
+<text x="184" y="204" text-anchor="end" font-size="15" font-weight="600" fill="#11151a">logging4s on ZIO</text>
+<path d="M196 190h74.4a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#7c6228"/>
+<text x="282.4" y="204" font-size="15" font-weight="600" fill="#11151a">1.08 µs</text>
+<text x="184" y="234" text-anchor="end" font-size="15" fill="#11151a">zio-logging</text>
+<path d="M196 220h244.0a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="452.0" y="234" font-size="15" fill="#11151a">3.43 µs</text>
+<path d="M196 36V242" stroke="#aab4bf"/>
+<text x="0" y="284" font-size="15" font-weight="600" fill="#11151a">Memory per line</text>
+<text x="184" y="312" text-anchor="end" font-size="15" fill="#11151a">SLF4J + Logback</text>
+<path d="M196 298h16.5a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="224.5" y="312" font-size="15" fill="#11151a">1.12 KB</text>
+<text x="184" y="342" text-anchor="end" font-size="15" font-weight="600" fill="#11151a">logging4s</text>
+<path d="M196 328h39.6a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#7c6228"/>
+<text x="247.6" y="342" font-size="15" font-weight="600" fill="#11151a">2.37 KB</text>
+<text x="184" y="372" text-anchor="end" font-size="15" fill="#11151a">scribe</text>
+<path d="M196 358h165.1a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="373.1" y="372" font-size="15" fill="#11151a">9.21 KB</text>
+<text x="184" y="402" text-anchor="end" font-size="15" font-weight="600" fill="#11151a">logging4s on IO</text>
+<path d="M196 388h40.8a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#7c6228"/>
+<text x="248.8" y="402" font-size="15" font-weight="600" fill="#11151a">2.44 KB</text>
+<text x="184" y="432" text-anchor="end" font-size="15" fill="#11151a">log4cats on IO</text>
+<path d="M196 418h40.7a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="248.7" y="432" font-size="15" fill="#11151a">2.43 KB</text>
+<text x="184" y="462" text-anchor="end" font-size="15" font-weight="600" fill="#11151a">logging4s on ZIO</text>
+<path d="M196 448h45.1a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#7c6228"/>
+<text x="253.1" y="462" font-size="15" font-weight="600" fill="#11151a">2.67 KB</text>
+<text x="184" y="492" text-anchor="end" font-size="15" fill="#11151a">zio-logging</text>
+<path d="M196 478h244.0a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
+<text x="452.0" y="492" font-size="15" fill="#11151a">13.5 KB</text>
+<path d="M196 294V500" stroke="#aab4bf"/>
+</svg>
