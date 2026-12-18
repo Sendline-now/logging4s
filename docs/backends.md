@@ -46,9 +46,11 @@ Two encoders write the values as nested JSON. `Logging4sEncoder` comes with the 
 
 | | `Logging4sEncoder` | `LogstashEncoder` |
 | --- | --- | --- |
-| Speed | about 1.3× faster ([numbers](../BENCHMARKS.md#backends)) | |
+| Speed | [measured side by side](../BENCHMARKS.md#backends) | |
 | Options | the ones below | very many |
 | Third-party logstash markers | ignored | written |
+
+<!-- after the run: put back in the Speed row how the two encoders compare, from BENCHMARKS.md -->
 
 If a dependency of yours attaches logstash markers, stay on `LogstashEncoder`.
 

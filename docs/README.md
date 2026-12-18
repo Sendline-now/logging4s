@@ -39,7 +39,8 @@ first; the rest can be read in any order.
 * [CHANGELOG.md](../CHANGELOG.md): what changed in each release.
 * [COMPATIBILITY.md](../COMPATIBILITY.md): the compatibility policy and a migration guide for every major release.
 * [DESIGN.md](../DESIGN.md): why the API has the shape it has, and the known limitations.
-* [BENCHMARKS.md](../BENCHMARKS.md): the JMH suites and their results.
+* [BENCHMARKS.md](../BENCHMARKS.md): logging4s next to plain SLF4J, scribe, log4cats and zio-logging, and what each
+  backend, JSON library and runtime costs.
 * [examples/](../examples/src/main/scala/logging4s/examples): runnable applications, and
   [`ReadmeSnippets.scala`](../examples/src/main/scala/logging4s/examples/ReadmeSnippets.scala), which compiles most of
   the code shown in these guides.

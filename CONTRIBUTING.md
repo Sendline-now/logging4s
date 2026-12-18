@@ -45,7 +45,7 @@ sbt "logback/testOnly logging4s.logback.Logging4sEncoderSpec"
 | `json/circe`, `json/jsoniter`, `json/play`, `json/spray`, `json/json4s`, `json/argonaut`, `json/borer`, `json/upickle`, `json/weepickle`, `json/fabric`, `json/zio` | `given JsonEncoder[A]` bridged from each library's own codec typeclass |
 | `examples` | runnable end-to-end examples on logback and console, with cats-effect and ZIO; CI runs each one and checks a line of its output. `ReadmeSnippets.scala` compiles the code shown in the documentation |
 | `docs` | the topic guides the README links to |
-| `benchmarks` | JMH benchmarks comparing derivation paths and backend encoders (results in [BENCHMARKS.md](BENCHMARKS.md)) |
+| `benchmarks` | JMH benchmarks: logging4s next to plain SLF4J, scribe, log4cats and zio-logging, and its backends, JSON libraries and runtimes. `benchmarks/run-linux.sh` runs them and `benchmarks/report.py` writes the tables (results in [BENCHMARKS.md](BENCHMARKS.md)) |
 
 ## Adding a new backend
 
