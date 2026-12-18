@@ -38,6 +38,10 @@ object Dependencies {
 
     val scalatest     = "3.2.20"
     val scalatestPlus = "3.2.20.0"
+
+    val log4cats   = "2.8.0"
+    val scribe     = "3.19.1"
+    val zioLogging = "2.5.5"
   }
 
   object Logback {
@@ -129,6 +133,15 @@ object Dependencies {
       "org.typelevel" %% "fabric-core",
       "org.typelevel" %% "fabric-io",
     ).map(_ % Versions.fabric)
+  }
+
+  object Benchmarks {
+    val log4cats   = "org.typelevel" %% "log4cats-slf4j"    % Versions.log4cats
+    val scribe     = "com.outr"      %% "scribe"            % Versions.scribe
+    val scribeJson = "com.outr"      %% "scribe-json-circe" % Versions.scribe
+    val zioLogging = "dev.zio"       %% "zio-logging"       % Versions.zioLogging
+
+    val all: Seq[ModuleID] = Seq(log4cats, scribe, scribeJson, zioLogging)
   }
 
   object Testing {

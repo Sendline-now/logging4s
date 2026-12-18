@@ -57,8 +57,8 @@ jobs:
       - name: Test
         run: sbt testFull
 
-      - name: Compile examples and benchmarks
-        run: sbt "examples / Compile / compile; benchmarks / Compile / compile"
+      - name: Compile examples and benchmarks, and check that every benchmark writes what it should
+        run: sbt "examples / Compile / compile; benchmarks / Jmh / compile; benchmarks / test"
 
       - name: Run examples
         shell: bash
