@@ -43,8 +43,8 @@ Add a runtime and a backend. This example uses `cats-effect` and `logback`:
 
 ```scala
 libraryDependencies ++= Seq(
-  "now.sendline" %% "logging4s-cats"    % "7.2.0",
-  "now.sendline" %% "logging4s-logback" % "7.2.0"
+  "now.sendline" %% "logging4s-cats"    % "7.2.1",
+  "now.sendline" %% "logging4s-logback" % "7.2.1"
 )
 ```
 
@@ -216,7 +216,7 @@ Runnable applications are in [examples/](examples/src/main/scala/logging4s/examp
 Published for `Scala 3.9 LTS` under `now.sendline`:
 
 ```scala
-"now.sendline" %% "logging4s-<module>" % "7.2.0"
+"now.sendline" %% "logging4s-<module>" % "7.2.1"
 ```
 
 | | Module | Notes |

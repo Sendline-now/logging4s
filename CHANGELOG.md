@@ -9,6 +9,15 @@ This file starts at `1.0.1`. The `0.x` releases came before it and are listed on
 [GitHub](https://github.com/Sendline-now/logging4s/releases). Up to `7.0.0` the organization was `org.logging4s`; from
 `7.0.0` on it is `now.sendline`.
 
+## 7.2.1
+
+A patch release. Binary compatible with `7.0.0`, `7.1.0` and `7.2.0`, checked by MiMa.
+
+### Dependencies
+
+- `logback-classic` `1.6.10` and `jackson-databind` `3.3.1`.
+- Releases are published from a `v*` tag by GitHub Actions.
+
 ## 7.2.0
 
 Binary compatible with `7.0.0`, checked by MiMa. What existing calls render is unchanged.

@@ -19,8 +19,8 @@ Pick one runtime module and one backend module:
 
 ```scala
 libraryDependencies ++= Seq(
-  "now.sendline" %% "logging4s-cats"    % "7.2.0", // or logging4s-zio, logging4s-kyo, logging4s-rapid
-  "now.sendline" %% "logging4s-logback" % "7.2.0", // or logging4s-log4j2, logging4s-slf4j, logging4s-console
+  "now.sendline" %% "logging4s-cats"    % "7.2.1", // or logging4s-zio, logging4s-kyo, logging4s-rapid
+  "now.sendline" %% "logging4s-logback" % "7.2.1", // or logging4s-log4j2, logging4s-slf4j, logging4s-console
 )
 ```
 
