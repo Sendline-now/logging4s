@@ -6,7 +6,7 @@ import scala.xml.{Elem, Node}
 lazy val currentOrganization  = "now.sendline"
 lazy val previousOrganization = "org.logging4s"
 
-lazy val binaryCompatibleWith = Set((currentOrganization, "7.0.0"))
+lazy val binaryCompatibleWith = Set((currentOrganization, "7.0.0"), (currentOrganization, "7.1.0"), (currentOrganization, "7.2.0"))
 
 lazy val compilerOnlyOptions = Seq("-source", "-Xcheck-macros", "-Wvalue-discard", "-Wnonunit-statement", "-Wconf")
 
@@ -56,7 +56,7 @@ lazy val commonSettings = relocationSettings ++ Seq(
   organizationHomepage   := Some(uri("https://oss.sendline.now/")),
   homepage               := Some(uri("https://oss.sendline.now/logging4s/")),
   description            := "Structural logging for Scala 3 for any backend, runtime and json library",
-  version                := "7.2.0",
+  version                := "7.2.1",
   versionScheme          := Some("semver-spec"),
   scalaVersion           := Versions.scalaLTS,
   parallelExecution      := true,
@@ -98,7 +98,7 @@ lazy val commonSettings = relocationSettings ++ Seq(
   ),
   Test / scalacOptions ~= (_.filterNot(Set("-Wvalue-discard", "-Wnonunit-statement"))),
   Compile / doc / scalacOptions ~= (_.filterNot(option => compilerOnlyOptions.exists(option.startsWith))),
-  credentials += Credentials(Path.userHome / ".sbt" / "sonatype_credentials"),
+  credentials ++= Seq(Path.userHome / ".sbt" / "sonatype_credentials").filter(_.isFile).map(Credentials(_)),
 )
 
 lazy val core = project

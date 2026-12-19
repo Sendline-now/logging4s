@@ -5,12 +5,12 @@ object Dependencies {
   object Versions {
     val scalaLTS = "3.9.0"
 
-    val logback         = "1.6.8"
+    val logback         = "1.6.10"
     val logbackEncoder  = "9.0"
     val log4j           = "2.26.1"
     val slf4j           = "2.0.20"
     val typesafeConfig  = "1.4.10"
-    val jackson         = "3.3.0"
+    val jackson         = "3.3.1"
     val jacksonDatabind = "2.23.1"
 
     val cats              = "2.13.0"
