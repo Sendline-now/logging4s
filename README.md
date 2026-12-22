@@ -333,10 +333,11 @@ Using logging4s in production? Open a pull request adding your company to this l
 
 ## Contributing
 
-Bug reports and PRs are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build the project,
-run its tests, and where to make changes for common kinds of contributions. This project follows the
-[Contributor Covenant](CODE_OF_CONDUCT.md); please report security issues per [SECURITY.md](SECURITY.md)
-rather than in a public issue.
+Questions and ideas go to [Discussions](https://github.com/Sendline-now/logging4s/discussions), bugs to
+[Issues](https://github.com/Sendline-now/logging4s/issues). PRs are welcome. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for how to build the project, run its tests, and where to make changes for
+common kinds of contributions. This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md); please
+report security issues per [SECURITY.md](SECURITY.md) rather than in a public issue.
 
 ## License
 
