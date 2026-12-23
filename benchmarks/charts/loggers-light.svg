@@ -27,24 +27,24 @@
 <text x="0" y="284" font-size="15" font-weight="600" fill="#11151a">Memory per line</text>
 <text x="184" y="312" text-anchor="end" font-size="15" fill="#11151a">SLF4J + Logback</text>
 <path d="M196 298h16.5a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
-<text x="224.5" y="312" font-size="15" fill="#11151a">1.12 KB</text>
+<text x="224.5" y="312" font-size="15" fill="#11151a">1.14 KB</text>
 <text x="184" y="342" text-anchor="end" font-size="15" font-weight="600" fill="#11151a">logging4s</text>
 <path d="M196 328h39.6a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#7c6228"/>
-<text x="247.6" y="342" font-size="15" font-weight="600" fill="#11151a">2.37 KB</text>
+<text x="247.6" y="342" font-size="15" font-weight="600" fill="#11151a">2.43 KB</text>
 <text x="184" y="372" text-anchor="end" font-size="15" fill="#11151a">scribe</text>
 <path d="M196 358h165.1a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
-<text x="373.1" y="372" font-size="15" fill="#11151a">9.21 KB</text>
+<text x="373.1" y="372" font-size="15" fill="#11151a">9.43 KB</text>
 <text x="184" y="402" text-anchor="end" font-size="15" font-weight="600" fill="#11151a">logging4s on IO</text>
 <path d="M196 388h40.8a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#7c6228"/>
-<text x="248.8" y="402" font-size="15" font-weight="600" fill="#11151a">2.44 KB</text>
+<text x="248.8" y="402" font-size="15" font-weight="600" fill="#11151a">2.50 KB</text>
 <text x="184" y="432" text-anchor="end" font-size="15" fill="#11151a">log4cats on IO</text>
 <path d="M196 418h40.7a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
-<text x="248.7" y="432" font-size="15" fill="#11151a">2.43 KB</text>
+<text x="248.7" y="432" font-size="15" fill="#11151a">2.49 KB</text>
 <text x="184" y="462" text-anchor="end" font-size="15" font-weight="600" fill="#11151a">logging4s on ZIO</text>
 <path d="M196 448h45.1a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#7c6228"/>
-<text x="253.1" y="462" font-size="15" font-weight="600" fill="#11151a">2.67 KB</text>
+<text x="253.1" y="462" font-size="15" font-weight="600" fill="#11151a">2.74 KB</text>
 <text x="184" y="492" text-anchor="end" font-size="15" fill="#11151a">zio-logging</text>
 <path d="M196 478h244.0a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4H196z" fill="#8a96a3"/>
-<text x="452.0" y="492" font-size="15" fill="#11151a">13.5 KB</text>
+<text x="452.0" y="492" font-size="15" fill="#11151a">13.8 KB</text>
 <path d="M196 294V500" stroke="#aab4bf"/>
 </svg>
