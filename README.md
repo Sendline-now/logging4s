@@ -283,13 +283,13 @@ own. Lower is better:
 
 | Logger | Time | Memory |
 | --- | ---: | ---: |
-| Plain SLF4J + Logback | 0.66 µs | 1.12 KB |
-| **logging4s**, no effect | 0.98 µs | 2.37 KB |
-| scribe | 1.90 µs | 9.21 KB |
-| **logging4s**, cats-effect | 1.08 µs | 2.44 KB |
-| log4cats, cats-effect | 1.03 µs | 2.43 KB |
-| **logging4s**, ZIO | 1.08 µs | 2.67 KB |
-| zio-logging, ZIO | 3.43 µs | 13.5 KB |
+| Plain SLF4J + Logback | 0.66 µs | 1.14 KB |
+| **logging4s**, no effect | 0.98 µs | 2.43 KB |
+| scribe | 1.90 µs | 9.43 KB |
+| **logging4s**, cats-effect | 1.08 µs | 2.50 KB |
+| log4cats, cats-effect | 1.03 µs | 2.49 KB |
+| **logging4s**, ZIO | 1.08 µs | 2.74 KB |
+| zio-logging, ZIO | 3.43 µs | 13.8 KB |
 
 <!-- /report -->
 
