@@ -14,7 +14,7 @@ object Dependencies {
     val jacksonDatabind = "2.23.1"
 
     val cats              = "2.13.0"
-    val catsEffect        = "3.7.1"
+    val catsEffect        = "3.7.2"
     val catsEffectTesting = "1.8.0"
 
     val zio        = "2.1.28"
