@@ -6,6 +6,7 @@ import org.scalatest.matchers.should.Matchers
 import logging4s.benchmarks.loggers.Stack
 
 class SetupSpec extends AnyWordSpec, Matchers:
+  LogbackWarmup.touch()
 
   private def keepingStandardOutput(check: => Any): Unit =
     val out = System.out

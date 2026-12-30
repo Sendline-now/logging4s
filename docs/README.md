@@ -10,6 +10,7 @@ first; the rest can be read in any order.
 | Guide | Read it when you want to |
 | --- | --- |
 | [Getting started](getting-started.md) | install the library, understand the quick start, or use another runtime, backend or JSON library |
+| [Coming from log4cats](coming-from-log4cats.md) | move a service that uses `log4cats`, or run both libraries in it |
 
 ## Writing records
 
