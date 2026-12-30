@@ -9,7 +9,15 @@ This file starts at `1.0.1`. The `0.x` releases came before it and are listed on
 [GitHub](https://github.com/Sendline-now/logging4s/releases). Up to `7.0.0` the organization was `org.logging4s`; from
 `7.0.0` on it is `now.sendline`.
 
-## Unreleased
+## 7.3.0
+
+A minor release. Binary compatible with `7.0.0` and later, checked by MiMa.
+
+### Added
+
+- **`logging4s-ox`, a fifth runtime.** On [ox](https://ox.softwaremill.com) a log call inside a `supervised` scope
+  writes at once and returns `Unit`. `OxLoggingContext.scoped` adds values to every record of a scope and of the forks
+  started in it. Needs JDK 21. See [Runtimes](docs/runtimes.md) and [Context](docs/context.md#on-an-effect).
 
 ### Dependencies
 

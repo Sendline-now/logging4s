@@ -6,7 +6,7 @@ import scala.xml.{Elem, Node}
 lazy val currentOrganization  = "now.sendline"
 lazy val previousOrganization = "org.logging4s"
 
-lazy val binaryCompatibleWith = Set((currentOrganization, "7.0.0"), (currentOrganization, "7.1.0"), (currentOrganization, "7.2.0"))
+lazy val binaryCompatibleWith = Set((currentOrganization, "7.0.0"), (currentOrganization, "7.1.0"), (currentOrganization, "7.2.1"))
 
 lazy val compilerOnlyOptions = Seq("-source", "-Xcheck-macros", "-Wvalue-discard", "-Wnonunit-statement", "-Wconf")
 
@@ -56,7 +56,7 @@ lazy val commonSettings = relocationSettings ++ Seq(
   organizationHomepage   := Some(uri("https://oss.sendline.now/")),
   homepage               := Some(uri("https://oss.sendline.now/logging4s/")),
   description            := "Structural logging for Scala 3 for any backend, runtime and json library",
-  version                := "7.2.1",
+  version                := "7.3.0",
   versionScheme          := Some("semver-spec"),
   scalaVersion           := Versions.scalaLTS,
   parallelExecution      := true,
@@ -211,6 +211,19 @@ lazy val rapid = project
     logback % Test,
   )
 
+lazy val ox = project
+  .in(file("runtime/ox"))
+  .settings(commonSettings)
+  .settings(
+    name                  := "logging4s-ox",
+    mimaPreviousArtifacts := Set.empty,
+    libraryDependencies += Dependencies.Ox.core,
+  )
+  .dependsOn(
+    core    % "compile->compile;test->test",
+    logback % Test,
+  )
+
 lazy val circe = project
   .in(file("json/circe"))
   .settings(commonSettings)
@@ -320,6 +333,7 @@ val runtime = project
     kyo,
     cats,
     rapid,
+    ox,
   )
 
 lazy val json = project
@@ -354,6 +368,7 @@ lazy val examples = project
     kyo,
     cats,
     rapid,
+    ox,
     circe,
     logback,
     console,
@@ -383,6 +398,7 @@ lazy val benchmarks = project
     zio,
     kyo,
     rapid,
+    ox,
     circe,
     json4s,
     borer,

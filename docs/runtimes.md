@@ -19,9 +19,13 @@ yield ()
 | `logging4s-zio` | `zio.Task`, `zio.UIO` | `logging4s.zio.ZioInstances.given` | `ZioLoggingContext` |
 | `logging4s-kyo` | `KIO`, which is `[A] =>> A < Sync` | `logging4s.kyo.KyoInstances.given` | `KyoLoggingContext` |
 | `logging4s-rapid` | `rapid.Task` | `logging4s.rapid.RapidInstances.given` | none |
+| `logging4s-ox` | `Direct`, which is `[A] =>> Ox ?=> A` | `logging4s.ox.OxInstances.given` | `OxLoggingContext` |
 
 With `UIO` the write is `ZIO.succeed`, so an exception thrown by the logging framework becomes a defect. With `Task` it
 is an ordinary failure.
+
+On `ox` a log call inside a `supervised` scope writes at once and returns `Unit`. `Logging.createUnsafe` does the same
+without a scope and without a module; take `logging4s-ox` for the context that follows forks.
 
 * [Without an effect](#without-an-effect)
 * [Message text from your type class](#message-text-from-your-type-class)
@@ -83,7 +87,7 @@ val appLog: Logging[App] = log.mapK[App]([A] => (fa: IO[A]) => Kleisli.liftF[IO,
 
 A log call writes on the thread that runs it. `cats-effect` runs it as `Sync[F].delay` and `ZIO` as `ZIO.attempt`, which
 both mean short work. That is right for most sinks, and wrong for one that can stop: stdout in a container that nobody
-reads fills its buffer, and the write then holds a compute thread.
+reads fills its buffer, and the write then holds a compute thread. On `ox` it holds only the virtual thread that logs.
 
 The usual answer is your framework's own queue: `AsyncAppender` in logback, `AsyncAppender` or `AsyncLogger` in log4j2.
 

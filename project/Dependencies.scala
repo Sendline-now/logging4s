@@ -24,6 +24,8 @@ object Dependencies {
 
     val rapid = "2.10.0"
 
+    val ox = "1.1.3"
+
     val circe     = "0.14.17"
     val jsoniter  = "2.45.0"
     val playJson  = "3.0.6"
@@ -98,6 +100,10 @@ object Dependencies {
     val rapidTest = "com.outr" %% "rapid-test" % Versions.rapid % Test
 
     val all: Seq[ModuleID] = Seq(rapidCore, rapidTest)
+  }
+
+  object Ox {
+    val core = "com.softwaremill.ox" %% "core" % Versions.ox
   }
 
   object Json {
