@@ -136,12 +136,13 @@ object Dependencies {
   }
 
   object Benchmarks {
-    val log4cats   = "org.typelevel" %% "log4cats-slf4j"    % Versions.log4cats
-    val scribe     = "com.outr"      %% "scribe"            % Versions.scribe
-    val scribeJson = "com.outr"      %% "scribe-json-circe" % Versions.scribe
-    val zioLogging = "dev.zio"       %% "zio-logging"       % Versions.zioLogging
+    val log4cats        = "org.typelevel" %% "log4cats-slf4j"    % Versions.log4cats
+    val log4catsTesting = "org.typelevel" %% "log4cats-testing"  % Versions.log4cats % Test
+    val scribe          = "com.outr"      %% "scribe"            % Versions.scribe
+    val scribeJson      = "com.outr"      %% "scribe-json-circe" % Versions.scribe
+    val zioLogging      = "dev.zio"       %% "zio-logging"       % Versions.zioLogging
 
-    val all: Seq[ModuleID] = Seq(log4cats, scribe, scribeJson, zioLogging)
+    val all: Seq[ModuleID] = Seq(log4cats, log4catsTesting, scribe, scribeJson, zioLogging)
   }
 
   object Testing {

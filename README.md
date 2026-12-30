@@ -198,6 +198,7 @@ See [Runtimes](docs/runtimes.md).
 | Guide | What it covers |
 | --- | --- |
 | [Getting started](docs/getting-started.md) | installing, the quick start line by line, other runtimes, backends and JSON libraries |
+| [Coming from log4cats](docs/coming-from-log4cats.md) | the same program in both, one class at a time, what changes for dashboards and searches |
 | [Loggable](docs/loggable.md) | deriving, using an existing codec, writing one by hand, per-field policies, the default keys |
 | [Logging](docs/logging.md) | the log methods, keys, the interpolator, levels, multi-line values, what happens when a value fails |
 | [Context](docs/context.md) | values on every record of a logger, or of an effect and its fibers |
@@ -318,7 +319,8 @@ The reasons, the costs and the known limitations: **[DESIGN.md](DESIGN.md)**.
 - **[log4cats](https://github.com/typelevel/log4cats)** is the Typelevel default: a `cats-effect` logging
   interface over SLF4J that logs a message with an optional map of context. `logging4s` logs values: a `Loggable[A]`
   says once how a type renders, and every call gets structured JSON fields and a readable message from it. It also runs
-  on `ZIO`, `Kyo` and `rapid`.
+  on `ZIO`, `Kyo` and `rapid`. Both work side by side in one service:
+  [Coming from log4cats](docs/coming-from-log4cats.md).
 - **[zio-logging](https://github.com/zio/zio-logging)** is native to `ZIO`. `logging4s`'s `ZIO` module gives the
   same `Loggable` model there as in services on other runtimes.
 - **[scribe](https://github.com/outr/scribe)** is built for speed and runs on Scala.js and Scala Native too. `logging4s`
