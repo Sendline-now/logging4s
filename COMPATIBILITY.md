@@ -22,7 +22,8 @@ share one.
 
 Every artifact is compiled with `-release 17`, so it runs on JDK 17 or newer, and the compiler checks each call against
 the JDK 17 API and not against the JDK that built it. `logging4s-kyo` needs **JDK 25**, also to compile your code: kyo's
-`Frame` macro runs inside the compiler, and its class files target Java 25.
+`Frame` macro runs inside the compiler, and its class files target Java 25. `logging4s-ox` needs **JDK 21**, because ox
+runs on virtual threads.
 
 ## Advisories in old Jackson versions
 

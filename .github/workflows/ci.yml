@@ -64,7 +64,7 @@ jobs:
       - name: Run examples
         shell: bash
         run: |
-          mains="CatsEffect3Example ConsoleExample ContextualLoggingExample LogWithContextExample NamedTupleExample WithoutEffectsExample ZioExample"
+          mains="CatsEffect3Example ConsoleExample ContextualLoggingExample LogWithContextExample NamedTupleExample WithoutEffectsExample ZioExample OxExample"
           commands=$(printf 'examples/runMain logging4s.examples.%s; ' $mains)
           sbt --server -Dsbt.color=false "${commands%; }" | tee examples.log
 
@@ -80,6 +80,7 @@ jobs:
           expect NamedTupleExample "cart totalled"
           expect WithoutEffectsExample "either logging succeeded: true"
           expect ZioExample "All users created"
+          expect OxExample "All users created"
 
       - name: Binary compatibility
         run: sbt mimaReportBinaryIssues

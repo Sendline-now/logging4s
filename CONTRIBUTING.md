@@ -41,7 +41,7 @@ sbt "logback/testOnly logging4s.logback.Logging4sEncoderSpec"
 | `backend/log4j2` | log4j2 `LoggingFactory`; real nested JSON via `JsonTemplateLayout` + `LoggableMapMessage` |
 | `backend/slf4j` | bare `org.slf4j.Logger` `LoggingFactory` (facade — no structured-JSON guarantee) |
 | `backend/console` | standalone stdout/stderr `LoggingFactory` — no third-party logging framework underneath |
-| `runtime/cats`, `runtime/zio`, `runtime/kyo`, `runtime/rapid` | `given Delay[F]` per effect runtime |
+| `runtime/cats`, `runtime/zio`, `runtime/kyo`, `runtime/rapid`, `runtime/ox` | `given Delay[F]` per effect runtime |
 | `json/circe`, `json/jsoniter`, `json/play`, `json/spray`, `json/json4s`, `json/argonaut`, `json/borer`, `json/upickle`, `json/weepickle`, `json/fabric`, `json/zio` | `given JsonEncoder[A]` bridged from each library's own codec typeclass |
 | `examples` | runnable end-to-end examples on logback and console, with cats-effect and ZIO; CI runs each one and checks a line of its output. `ReadmeSnippets.scala` compiles the code shown in the documentation |
 | `docs` | the topic guides the README links to |

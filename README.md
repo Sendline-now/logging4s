@@ -28,7 +28,7 @@ import, and `logging4s-core` depends on none of them.
   library. A type that already has a codec can log through it: eleven JSON libraries are supported.
 * **Your backend.** `logback`, `log4j2`, any `slf4j` provider, or a standalone console backend that needs no logging
   framework and no XML.
-* **Your runtime.** `cats-effect`, `ZIO`, `Kyo`, `rapid`, or plain code with no effect type.
+* **Your runtime.** `cats-effect`, `ZIO`, `Kyo`, `rapid`, `ox`, or plain code with no effect type.
 * **Context that follows the request.** A request id set once appears on every record logged inside the effect, in the
   fibers it starts too.
 * **Secrets stay out.** Hide or mask a field by a selector the compiler checks, or redact a type wherever it is logged.
@@ -43,8 +43,8 @@ Add a runtime and a backend. This example uses `cats-effect` and `logback`:
 
 ```scala
 libraryDependencies ++= Seq(
-  "now.sendline" %% "logging4s-cats"    % "7.2.1",
-  "now.sendline" %% "logging4s-logback" % "7.2.1"
+  "now.sendline" %% "logging4s-cats"    % "7.3.0",
+  "now.sendline" %% "logging4s-logback" % "7.3.0"
 )
 ```
 
@@ -86,7 +86,7 @@ The record, without its `@timestamp`, `logger` and `thread`:
 {"level":"INFO","message":"user created: user -> (id -> (1), name -> (John))","user":{"id":1,"name":"John"},"source":"Main.scala:13"}
 ```
 
-`logging4s` needs Scala 3.9 or newer and JDK 17 or newer (JDK 25 for `logging4s-kyo`).
+`logging4s` needs Scala 3.9 or newer and JDK 17 or newer (JDK 21 for `logging4s-ox`, JDK 25 for `logging4s-kyo`).
 [Getting started](docs/getting-started.md) explains each line, and shows the same program on the other runtimes and
 backends.
 
@@ -189,6 +189,7 @@ The log calls are the same on all four. See [Backends](docs/backends.md).
 | `logging4s-zio` | `zio.Task` and `zio.UIO` | `logging4s.zio.ZioInstances.given` |
 | `logging4s-kyo` | `A < Sync` | `logging4s.kyo.KyoInstances.given` |
 | `logging4s-rapid` | `rapid.Task` | `logging4s.rapid.RapidInstances.given` |
+| `logging4s-ox` | direct style, `Ox ?=> A` | `logging4s.ox.OxInstances.given` |
 | `logging4s-core` | `Try`, `Either[Throwable, A]`, or no effect at all | none |
 
 See [Runtimes](docs/runtimes.md).
@@ -217,7 +218,7 @@ Runnable applications are in [examples/](examples/src/main/scala/logging4s/examp
 Published for `Scala 3.9 LTS` under `now.sendline`:
 
 ```scala
-"now.sendline" %% "logging4s-<module>" % "7.2.1"
+"now.sendline" %% "logging4s-<module>" % "7.3.0"
 ```
 
 | | Module | Notes |
@@ -231,6 +232,7 @@ Published for `Scala 3.9 LTS` under `now.sendline`:
 | | `logging4s-zio` | `ZIO 2`; message text from `zio.prelude.Debug`; context in a `FiberRef` |
 | | `logging4s-kyo` | kyo 1.0.0-RC7; message text from `kyo.Render`; context in a `kyo.Local` |
 | | `logging4s-rapid` | rapid |
+| | `logging4s-ox` | ox; context in a `ForkLocal` |
 | json | `logging4s-circe` | `io.circe.Encoder` |
 | | `logging4s-jsoniter` | `jsoniter-scala` `JsonValueCodec` |
 | | `logging4s-zio-json` | `zio-json` `JsonEncoder` |
@@ -253,7 +255,7 @@ flowchart LR
   end
 
   B["backend<br/>logback · log4j2 · slf4j · console"] -->|given LoggingFactory| G
-  R["runtime<br/>cats-effect · ZIO · Kyo · rapid"] -->|given Delay, PlainEncoder| L
+  R["runtime<br/>cats-effect · ZIO · Kyo · rapid · ox"] -->|given Delay, PlainEncoder| L
   J["json<br/>circe · jsoniter · …"] -->|given JsonEncoder| L
 ```
 
@@ -262,8 +264,8 @@ flowchart LR
 **Scala.** Every module is built with Scala `3.9 LTS` and needs 3.9 or newer. A project on `3.3 LTS` can use the
 `3.0.x` releases of `logging4s` and none later.
 
-**Java.** The artifacts run on JDK 17 or newer, except `logging4s-kyo`: kyo ships Java 25 class files, so that module
-needs JDK 25 to compile against and to run.
+**Java.** The artifacts run on JDK 17 or newer, with two exceptions. ox runs on virtual threads, so `logging4s-ox` needs
+JDK 21. kyo ships Java 25 class files, so `logging4s-kyo` needs JDK 25 to compile against and to run.
 
 **Versions.** Binary compatibility within a major version is checked by [MiMa](https://github.com/lightbend/mima) on
 every build. `logging4s-kyo` sits outside the promise while kyo is on a release candidate.
@@ -319,7 +321,7 @@ The reasons, the costs and the known limitations: **[DESIGN.md](DESIGN.md)**.
 - **[log4cats](https://github.com/typelevel/log4cats)** is the Typelevel default: a `cats-effect` logging
   interface over SLF4J that logs a message with an optional map of context. `logging4s` logs values: a `Loggable[A]`
   says once how a type renders, and every call gets structured JSON fields and a readable message from it. It also runs
-  on `ZIO`, `Kyo` and `rapid`. Both work side by side in one service:
+  on `ZIO`, `Kyo`, `rapid` and `ox`. Both work side by side in one service:
   [Coming from log4cats](docs/coming-from-log4cats.md).
 - **[zio-logging](https://github.com/zio/zio-logging)** is native to `ZIO`. `logging4s`'s `ZIO` module gives the
   same `Loggable` model there as in services on other runtimes.

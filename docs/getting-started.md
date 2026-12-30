@@ -19,15 +19,16 @@ Pick one runtime module and one backend module:
 
 ```scala
 libraryDependencies ++= Seq(
-  "now.sendline" %% "logging4s-cats"    % "7.2.1", // or logging4s-zio, logging4s-kyo, logging4s-rapid
-  "now.sendline" %% "logging4s-logback" % "7.2.1", // or logging4s-log4j2, logging4s-slf4j, logging4s-console
+  "now.sendline" %% "logging4s-cats"    % "7.3.0", // or logging4s-zio, logging4s-kyo, logging4s-rapid, logging4s-ox
+  "now.sendline" %% "logging4s-logback" % "7.3.0", // or logging4s-log4j2, logging4s-slf4j, logging4s-console
 )
 ```
 
 Both bring `logging4s-core`. A JSON module is optional: `derives Loggable` needs none. Code without an effect type needs
 only the backend. The [module table](../README.md#modules) lists every artifact.
 
-Requirements: Scala 3.9 or newer, and JDK 17 or newer. `logging4s-kyo` needs JDK 25, because kyo does.
+Requirements: Scala 3.9 or newer, and JDK 17 or newer. `logging4s-kyo` needs JDK 25, because kyo does,
+and `logging4s-ox` needs JDK 21.
 
 ## The quick start, line by line
 
@@ -71,7 +72,7 @@ one of several choices; see [Backends](backends.md#logback).
 | `logging4s.core.deriving` | `MaskMode` |
 | `logging4s.core.testing` | `RecordingLogging` |
 | `logging4s.logback`, `logging4s.log4j2`, `logging4s.slf4j`, `logging4s.console` | one backend each |
-| `logging4s.cats`, `logging4s.zio`, `logging4s.kyo`, `logging4s.rapid` | one runtime each |
+| `logging4s.cats`, `logging4s.zio`, `logging4s.kyo`, `logging4s.rapid`, `logging4s.ox` | one runtime each |
 | `logging4s.json.circe`, `logging4s.json.jsoniter`, … | one JSON library each |
 
 ## Another runtime
@@ -113,6 +114,19 @@ import logging4s.rapid.RapidInstances.given
 
 @main def run(): Unit =
   Logging.create[Task]("Main").flatMap(log => log.info("user created", User(1, "John"))).sync()
+```
+
+`ox`, in direct style:
+
+```scala
+import ox.{Ox, OxApp}
+import logging4s.ox.Direct
+import logging4s.ox.OxInstances.given
+
+object Main extends OxApp.Simple:
+  def run(using Ox): Unit =
+    val log = Logging.create[Direct]("Main")
+    log.info("user created", User(1, "John"))
 ```
 
 No effect type, with no runtime module:

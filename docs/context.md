@@ -48,7 +48,7 @@ yield ()
 The context lives in the runtime's own fiber-local storage, so it follows the effect across threads and into the fibers
 it starts.
 
-On `ZIO` and `Kyo` the storage is one global value and the `LocalContext` is a `given`, so there is nothing to create:
+On `ZIO`, `Kyo` and `ox` the storage is one global value and the `LocalContext` is a `given`, so there is nothing to create:
 
 ```scala
 import logging4s.zio.ZioInstances.given
@@ -66,9 +66,12 @@ ZioLoggingContext.scoped(requestId.asLogValue("request_id")) { // any ZIO[R, E, 
 | `cats-effect`, another `F` | `IOLocal` | `IOLocalContext.lifted[F]`, or `IOLocalContext.lift[F](ioLocal)`; `F` needs `LiftIO` and `MonadCancelThrow`, as `Kleisli[IO, R, *]` has | `local.scoped(values*)(fa)` |
 | `ZIO` | a `FiberRef` | a `given` for any `ZIO[R, E, *]` | `ZioLoggingContext.scoped(values*)(zio)` |
 | `Kyo` | a `Local` | a `given` for any `A < S` | `KyoLoggingContext.scoped(values*)(v)` |
+| `ox` | a `ForkLocal` | a `given` for `Direct` | `OxLoggingContext.scoped(values*)(body)` |
 
 * Nested scopes add to each other. An inner scope that sets a key again overrides it until it ends.
 * The previous context returns when a scope ends, also after a failure, a cancellation or an interruption.
+* On `ox` a scope is a `supervised` scope of its own: it waits for the forks started with `forkUser` inside it and
+  interrupts the others when it ends. A fork started in an outer scope keeps the outer context.
 * A call below the logger's level does not read the context at all.
 
 ## Which value wins
