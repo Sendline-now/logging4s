@@ -9,6 +9,12 @@ This file starts at `1.0.1`. The `0.x` releases came before it and are listed on
 [GitHub](https://github.com/Sendline-now/logging4s/releases). Up to `7.0.0` the organization was `org.logging4s`; from
 `7.0.0` on it is `now.sendline`.
 
+## Unreleased
+
+### Changed
+
+- `zio` `2.2.0`, `jsoniter-scala` `2.46.0`, `fabric` `1.30.9`.
+
 ## 7.3.0
 
 A minor release. Binary compatible with `7.0.0` and later, checked by MiMa.

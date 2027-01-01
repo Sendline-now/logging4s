@@ -17,7 +17,7 @@ object Dependencies {
     val catsEffect        = "3.7.2"
     val catsEffectTesting = "1.8.0"
 
-    val zio        = "2.1.28"
+    val zio        = "2.2.0"
     val zioPrelude = "1.0.0-RC49"
 
     val kyo = "1.0.0-RC7"
@@ -27,7 +27,7 @@ object Dependencies {
     val ox = "1.1.3"
 
     val circe     = "0.14.17"
-    val jsoniter  = "2.45.0"
+    val jsoniter  = "2.46.0"
     val playJson  = "3.0.6"
     val sprayJson = "1.3.6"
     val json4s    = "4.0.7"
@@ -36,7 +36,7 @@ object Dependencies {
     val upickle   = "4.4.3"
     val weepickle = "1.9.1"
     val zioJson   = "1.1.3"
-    val fabric    = "1.30.7"
+    val fabric    = "1.30.9"
 
     val scalatest     = "3.2.20"
     val scalatestPlus = "3.2.20.0"
